@@ -659,6 +659,31 @@ function extractPalette(img){
     .sort((a,b)=>b.share-a.share);
   const dedup=[];
   for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<24)) dedup.push(c); if(dedup.length>=14)break; }
+  // Exact heading/accent colors from raw pixels: darkest cluster = heading text,
+  // most saturated cluster = accent (badges/icons/buttons). Pixel-true, not AI guess.
+  const avgHex=(list)=>{ if(!list.length) return "";
+    const r=Math.round(list.reduce((a,c)=>a+c.r,0)/list.length),
+          g=Math.round(list.reduce((a,c)=>a+c.g,0)/list.length),
+          b=Math.round(list.reduce((a,c)=>a+c.b,0)/list.length);
+    return "#"+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,"0")).join(""); };
+  const darkPx=[], satPx=[], lightPx=[];
+  for(let i=0;i<data.length;i+=4){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const lum=0.299*r+0.587*g+0.114*b;
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx===0?0:(mx-mn)/mx;
+    if(lum<90) darkPx.push({r,g,b});
+    if(lum>220&&sat<0.08) lightPx.push({r,g,b});
+    if(sat>0.35&&lum>40&&lum<220) satPx.push({r,g,b,sat});
+  }
+  const clusterAvg=(px)=>{ if(px.length<20) return "";
+    const seed=px[Math.floor(px.length/2)];
+    const near=px.filter(c=>Math.abs(c.r-seed.r)+Math.abs(c.g-seed.g)+Math.abs(c.b-seed.b)<90);
+    return avgHex(near.length>=20?near:px); };
+  window._exactColors={
+    text: clusterAvg(darkPx),
+    lightText: clusterAvg(lightPx),
+    accent: clusterAvg(satPx.sort((a,b)=>b.sat-a.sat).slice(0,Math.max(50,Math.floor(satPx.length*0.5)))),
+  };
   return dedup;
 }
 function luminance(c){ return (0.299*c.r+0.587*c.g+0.114*c.b)/255; }
@@ -678,7 +703,9 @@ function guessRoles(pal){
   // Accent: most saturated color with meaningful share
   const accent=[...pal].filter(c=>saturation(c)>0.25&&c.share>0.0004&&dist(c,bg)>60&&dist(c,card)>40).sort((a,b)=>saturation(b)*Math.min(b.share*20,1)-saturation(a)*Math.min(a.share*20,1))[0]
             || rest[0] || bg;
-  return {bg:bg.hex,card:card.hex,text:textHex,accent:accent.hex};
+  const ex=window._exactColors||{};
+  const exactText=isLight(bg.hex)?(ex.text||textHex):(ex.lightText||textHex);
+  return {bg:bg.hex,card:card.hex,text:exactText,accent:ex.accent||accent.hex};
 }
 function drawSwatches(){
   $("swatches").innerHTML=palette.map(c=>`<div class="swatch"><i style="background:${c.hex}"></i>${c.hex}<br>
@@ -726,7 +753,7 @@ async function analyzeShot(){
     if(a.items&&a.items.length) studio.items=a.items;
     studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow;
     studio.name=(a.heading||"Screenshot Section").slice(0,60);
-    if(a.colors){ ["bg","card","text","accent"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
+    if(a.colors){ ["bg","card"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
     // Contrast guard: text must read on bg
     if(isLight(studio.colors.bg)===isLight(studio.colors.text)) studio.colors.text=isLight(studio.colors.bg)?"#16243d":"#ffffff";
     syncStudioForm(); drawStudio();
