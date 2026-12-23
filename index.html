@@ -643,38 +643,38 @@ $("studioSave").onclick=async()=>{
 
 /* Palette extraction with contrast guard + card surface sampling */
 function extractPalette(img){
-  const canvas=document.createElement("canvas"); const scale=Math.min(1,220/img.naturalWidth);
+  const canvas=document.createElement("canvas"); const scale=Math.min(1,320/img.naturalWidth);
   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
   const ctx=canvas.getContext("2d"); ctx.drawImage(img,0,0,canvas.width,canvas.height);
   const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-  const buckets=new Map();
-  for(let i=0;i<data.length;i+=16){
-    const r=data[i],g=data[i+1],b=data[i+2];
-    const key=[r,g,b].map(v=>Math.round(v/24)*24).join(",");
-    buckets.set(key,(buckets.get(key)||0)+1);
+  const buckets=new Map(); let total=0;
+  for(let i=0;i<data.length;i+=8){
+    const r=data[i],g=data[i+1],b=data[i+2]; total++;
+    const key=[r,g,b].map(v=>Math.round(v/12)*12).join(",");
+    const bk=buckets.get(key)||{n:0,r:0,g:0,b:0};
+    bk.n++; bk.r+=r; bk.g+=g; bk.b+=b; buckets.set(key,bk);
   }
-  const total=canvas.width*canvas.height/4;
-  let colors=[...buckets.entries()].map(([k,n])=>{ const [r,g,b]=k.split(",").map(Number);
-    return {hex:"#"+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,"0")).join(""),r,g,b,share:n/total}; })
+  let colors=[...buckets.values()].map(bk=>{ const r=Math.round(bk.r/bk.n),g=Math.round(bk.g/bk.n),b=Math.round(bk.b/bk.n);
+    return {hex:"#"+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,"0")).join(""),r,g,b,share:bk.n/total}; })
     .sort((a,b)=>b.share-a.share);
   const dedup=[];
-  for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<36)) dedup.push(c); if(dedup.length>=8)break; }
+  for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<24)) dedup.push(c); if(dedup.length>=10)break; }
   return dedup;
 }
-function luminance(c){ return (0.299*c.r+0.587*c.g+0.114*c.b)/255; }
-function saturation(c){ const mx=Math.max(c.r,c.g,c.b),mn=Math.min(c.r,c.g,c.b); return mx===0?0:(mx-mn)/mx; }
 function guessRoles(pal){
   if(!pal.length) return studio.colors;
   const bg=pal[0];
   const rest=pal.slice(1);
-  // Card surface: large distinct low-saturation color different from bg (e.g. white cards on teal)
-  const card=rest.find(c=>saturation(c)<0.25&&Math.abs(luminance(c)-luminance(bg))>0.25&&c.share>0.04)
-          || rest.find(c=>Math.abs(luminance(c)-luminance(bg))>0.15) || bg;
-  // Text: strongest contrast vs bg, never near-bg grey
-  const text=[...pal].sort((a,b)=>Math.abs(luminance(b)-luminance(bg))-Math.abs(luminance(a)-luminance(bg)))[0];
-  const textHex=Math.abs(luminance(text)-luminance(bg))<0.35?(isLight(bg.hex)?"#16243d":"#ffffff"):text.hex;
+  const dist=(a,b)=>Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);
+  // Card surface: largest-area color clearly different from bg (cream cards on white, white cards on teal)
+  const card=rest.filter(c=>c.share>0.05&&dist(c,bg)>28).sort((a,b)=>b.share-a.share)[0]
+          || rest.find(c=>dist(c,bg)>40) || bg;
+  // Text: darkest bucket on light bg / lightest on dark bg, with real presence (not anti-alias grey)
+  const sorted=[...pal].filter(c=>c.share>0.002).sort((a,b)=>luminance(a)-luminance(b));
+  const text=isLight(bg.hex)?sorted[0]:sorted[sorted.length-1];
+  const textHex=!text||Math.abs(luminance(text)-luminance(bg))<0.35?(isLight(bg.hex)?"#16243d":"#ffffff"):text.hex;
   // Accent: most saturated color with meaningful share
-  const accent=[...pal].filter(c=>saturation(c)>0.35).sort((a,b)=>saturation(b)*Math.min(b.share*6,1)-saturation(a)*Math.min(a.share*6,1))[0]
+  const accent=[...pal].filter(c=>saturation(c)>0.3&&c.share>0.003).sort((a,b)=>saturation(b)*Math.min(b.share*8,1)-saturation(a)*Math.min(a.share*8,1))[0]
             || rest[0] || bg;
   return {bg:bg.hex,card:card.hex,text:textHex,accent:accent.hex};
 }
