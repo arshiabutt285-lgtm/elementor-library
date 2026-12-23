@@ -1,0 +1,129 @@
+// Vercel serverless function: screenshot analysis with Google Gemini (free tier).
+// The API key lives ONLY in the Vercel environment variable GEMINI_API_KEY.
+// Never put the key in frontend code or in this file.
+
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+
+const PROMPT = `You are analyzing a screenshot of a website section so it can be recreated as an Elementor section.
+Look at the image carefully and return ONLY valid JSON with this exact shape:
+{
+  "layout": one of "hero-split","hero-centered","services-list","services-list-2col","features","pricing","testimonials","faq","stats","cta",
+  "description": "one short sentence describing the section",
+  "heading": "main heading text exactly as shown, or empty string",
+  "subheading": "subtitle / intro line exactly as shown, or empty string",
+  "buttonText": "main button text, or empty string if none",
+  "items": [ { "title": "item/card title", "desc": "item description, price line, or empty string", "price": "price if pricing, else empty" } ],
+  "columns": number of columns in one row (1-6),
+  "numbered": true if items have numbered badges (1,2,3),
+  "arrows": true if arrows appear between items,
+  "headingLines": true if decorative lines flank the heading,
+  "iconRow": true if items are icon + label only with no card boxes and no descriptions,
+  "background": "light" or "dark"
+}
+Rules:
+- Copy words exactly as they appear. Do not invent text.
+- A stacked list of bold titles with one-line descriptions is "services-list" (or "services-list-2col" if two columns).
+- Cards in a row with titles/descriptions is "features". Icon + label only in a row is also "features" with iconRow true.
+- Price cards are "pricing". Quotes with names are "testimonials". Questions/answers are "faq".
+- Big numbers with labels are "stats". A banner with heading + button is "cta".
+- Heading + text + button + image side by side is "hero-split"; centered heading/text/button is "hero-centered".
+- columns must equal the number of items in one row as seen in the screenshot.
+- Return JSON only, no markdown fences.`;
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "GEMINI_API_KEY is not set. Add it in Vercel Project Settings > Environment Variables.",
+    });
+  }
+  try {
+    const { imageBase64, mimeType } = req.body || {};
+    if (!imageBase64 || typeof imageBase64 !== "string") {
+      return res.status(400).json({ error: "Missing imageBase64" });
+    }
+    if (imageBase64.length > 8 * 1024 * 1024) {
+      return res.status(413).json({ error: "Image too large. Please use a screenshot under ~6MB." });
+    }
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(MODEL) +
+      ":generateContent?key=" +
+      encodeURIComponent(apiKey);
+
+    const geminiRes = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: PROMPT },
+              { inline_data: { mime_type: mimeType || "image/png", data: imageBase64 } },
+            ],
+          },
+        ],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+      }),
+    });
+
+    const data = await geminiRes.json().catch(() => ({}));
+    if (!geminiRes.ok) {
+      const msg =
+        (data && data.error && data.error.message) || "Gemini API error (" + geminiRes.status + ")";
+      const hint =
+        geminiRes.status === 429
+          ? " Free tier limit reached for now — wait a minute and try again."
+          : "";
+      return res.status(502).json({ error: msg + hint });
+    }
+
+    const text =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      data.candidates[0].content.parts &&
+      data.candidates[0].content.parts.map((p) => p.text || "").join("");
+
+    if (!text) return res.status(502).json({ error: "Gemini returned no analysis. Try again." });
+
+    let analysis;
+    try {
+      analysis = JSON.parse(text.replace(/```json|```/g, "").trim());
+    } catch (e) {
+      return res.status(502).json({ error: "Could not parse analysis. Try again." });
+    }
+
+    // Normalize
+    const layouts = [
+      "hero-split", "hero-centered", "services-list", "services-list-2col",
+      "features", "pricing", "testimonials", "faq", "stats", "cta",
+    ];
+    if (!layouts.includes(analysis.layout)) analysis.layout = "features";
+    analysis.items = Array.isArray(analysis.items)
+      ? analysis.items.slice(0, 12).map((i) => ({
+          title: String((i && i.title) || ""),
+          desc: String((i && i.desc) || ""),
+          price: String((i && i.price) || ""),
+        }))
+      : [];
+    analysis.columns = Math.max(1, Math.min(6, parseInt(analysis.columns, 10) || analysis.items.length || 3));
+    analysis.heading = String(analysis.heading || "");
+    analysis.subheading = String(analysis.subheading || "");
+    analysis.buttonText = String(analysis.buttonText || "");
+    analysis.description = String(analysis.description || "");
+    analysis.numbered = !!analysis.numbered;
+    analysis.arrows = !!analysis.arrows;
+    analysis.headingLines = !!analysis.headingLines;
+    analysis.iconRow = !!analysis.iconRow;
+    analysis.background = analysis.background === "dark" ? "dark" : "light";
+
+    return res.status(200).json({ analysis });
+  } catch (err) {
+    return res.status(500).json({ error: "Analysis failed: " + (err && err.message ? err.message : "unknown error") });
+  }
+};

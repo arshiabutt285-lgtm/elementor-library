@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elementor Section Library — Team Tool</title>
+<meta name="description" content="Shared Elementor section and template library with screenshot-to-section generator.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2392003B'/%3E%3Cpath d='M30 25h40v12H43v14h22v12H43v12h27v12H30z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0c0d0e;--panel:#151619;--panel2:#1b1c20;--line:#2b2126;--pink:#d30c5c;--pink-dark:#92003b;--pink-soft:#ff7eb6;--text:#f5f2f3;--muted:#a89ca2;--ok:#2fbf71;--warn:#ffb703;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(900px 500px at 85% -10%,rgba(146,0,59,.35),transparent 60%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--pink-soft)}button{font:inherit;cursor:pointer}
+.wrap{max-width:1400px;margin:0 auto;padding:22px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:6px 0 18px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--pink-dark),var(--pink));display:grid;place-items:center;font-weight:900;font-size:24px;box-shadow:0 8px 24px rgba(211,12,92,.35);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.brand h1{font-size:22px}.brand p{color:var(--muted);font-size:13px}
+.btn{background:linear-gradient(135deg,var(--pink-dark),var(--pink));color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:700}
+.btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.tab{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:10px 18px;border-radius:999px;font-weight:700}
+.tab.active{background:linear-gradient(135deg,var(--pink-dark),var(--pink));color:#fff;border-color:transparent}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.stat b{font-size:34px;color:var(--pink-soft);display:block}.stat span{color:var(--muted);font-size:13px}
+.banner{border:1px solid rgba(255,183,3,.45);background:rgba(255,183,3,.08);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;font-size:14px;line-height:1.5}
+.banner.ok{border-color:rgba(47,191,113,.5);background:rgba(47,191,113,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.card:hover{border-color:rgba(211,12,92,.55)}
+.preview{height:230px;overflow:hidden;position:relative;background:#fff;color:#16243d}
+.preview .scale{transform-origin:top left;width:100%}
+.badge{position:absolute;left:12px;bottom:12px;background:var(--pink);color:#fff;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;z-index:3}
+.cardbody{padding:16px;display:flex;flex-direction:column;gap:9px;flex:1}
+.cardbody h3{font-size:17px}.meta{color:var(--muted);font-size:13px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{background:rgba(146,0,59,.35);color:var(--pink-soft);font-size:12px;padding:3px 9px;border-radius:999px}
+.notes{color:var(--muted);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cardfoot{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.iconbtn{background:none;border:0;color:var(--muted);font-size:17px;padding:6px}
+.star.on{color:var(--warn)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:10px 12px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(211,12,92,.55)}
+.search{flex:1;min-width:220px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700}
+.chip.active{background:var(--pink-dark);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:50;padding:18px}
+.modal.open{display:grid}
+.modalbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+.modalbox h2{margin-bottom:12px}
+.frame{margin:14px auto;background:#fff;color:#16243d;border-radius:14px;overflow:hidden;transition:width .25s}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:700}
+label input,label textarea,label select{width:100%;margin-top:5px;color:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.drop{border:2px dashed rgba(211,12,92,.55);border-radius:var(--radius);padding:26px;text-align:center;color:var(--muted);background:rgba(146,0,59,.08)}
+.drop img{max-width:100%;border-radius:12px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.swatch{width:74px;text-align:center;font-size:11px;color:var(--muted)}
+.swatch i{display:block;height:40px;border-radius:10px;border:1px solid var(--line);margin-bottom:4px}
+.swatch button{font-size:10px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 5px;margin:1px}
+.stickybar{position:sticky;bottom:14px;display:flex;gap:10px;flex-wrap:wrap;background:rgba(21,22,25,.94);border:1px solid rgba(211,12,92,.5);border-radius:16px;padding:12px;margin-top:16px;z-index:5}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1e2b22;border:1px solid rgba(47,191,113,.6);color:#eafff2;padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.toast.err{background:#33161f;border-color:rgba(211,12,92,.7)}
+.hidden{display:none!important}
+.itemrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
+@media(max-width:700px){.itemrow{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+small.hint{color:var(--muted);line-height:1.5;display:block;margin-top:8px}
+.analysis{border:1px solid rgba(47,191,113,.45);background:rgba(47,191,113,.07);border-radius:var(--radius);padding:16px;margin-top:14px;line-height:1.65;font-size:14px}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><div class="logo">E</div><div><h1>Elementor Section Library</h1><p>Your best Elementor sections, ready to copy into the next client site. Shared with your team.</p></div></div>
+  <div class="row">
+    <span id="userChip" class="meta"></span>
+    <button class="btn ghost small" id="authBtn">Login</button>
+    <button class="btn small" id="addBtn">+ Add Section</button>
+    <button class="btn ghost small" id="exportBtn">Export</button>
+    <button class="btn ghost small" id="importBtn">Import JSON</button>
+    <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+  </div>
+</header>
+<div id="setupBanner"></div>
+<nav class="tabs">
+  <button class="tab active" data-view="dashboard">Dashboard</button>
+  <button class="tab" data-view="library">Library</button>
+  <button class="tab" data-view="studio">Screenshot to Section</button>
+</nav>
+
+<section id="view-dashboard">
+  <div class="stats" id="stats"></div>
+  <div class="two">
+    <div class="panel"><h3>Screenshot to Section</h3><p class="meta" style="margin:8px 0 14px">Saw a section you like? Upload its screenshot — the tool analyzes layout, words and colors automatically and recreates the same design as importable Elementor JSON.</p><button class="btn" onclick="showView('studio')">Open Screenshot Studio</button></div>
+    <div class="panel"><h3>Add your own section</h3><p class="meta" style="margin:8px 0 14px">Paste an exported Elementor JSON with notes, or import a template file. Templates stay as one template item — never divided into sections.</p><div class="row"><button class="btn ghost" onclick="openEditor()">Add Section</button><button class="btn ghost" onclick="document.getElementById('importFile').click()">Import JSON</button></div></div>
+  </div>
+  <h3 style="margin:22px 0 12px">Categories</h3><div class="chips" id="catChips"></div>
+  <div class="two"><div><h3 style="margin-bottom:12px">Most used</h3><div id="mostUsed"></div></div>
+  <div><h3 style="margin-bottom:12px">Recently updated</h3><div id="recent"></div></div></div>
+</section>
+
+<section id="view-library" class="hidden">
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="Search sections, templates, tags...">
+    <select id="fCategory"><option value="">All categories</option></select>
+    <select id="fStyle"><option value="">Dark + Light</option><option value="dark">Dark</option><option value="light">Light</option></select>
+    <select id="fSort"><option value="new">Newest first</option><option value="name">Name A-Z</option><option value="used">Most used</option></select>
+    <button class="btn ghost small" id="favToggle">★ Favorites</button>
+  </div>
+  <p class="meta" id="libCount" style="margin-bottom:12px"></p>
+  <div class="grid" id="libraryGrid"></div>
+  <div id="libEmpty" class="panel hidden" style="text-align:center;color:var(--muted)">No sections match. Clear search/filters or add a new section.</div>
+</section>
+
+<section id="view-studio" class="hidden">
+  <h2>Screenshot to Section</h2>
+  <p class="meta" style="margin:8px 0 18px;max-width:760px;line-height:1.6">Upload a screenshot of any section you like. The tool analyzes it automatically — layout, words and colors — and recreates the same design as an importable Elementor JSON with a live preview.</p>
+  <div class="two">
+    <div>
+      <div class="drop" id="drop">
+        <div id="dropEmpty"><p style="font-size:34px">🖼</p><p><b>Drop screenshot here</b> or</p><br><button class="btn" id="chooseShot">Choose Screenshot</button></div>
+        <div id="dropFilled" class="hidden"><img id="shotImg" alt="Uploaded screenshot"><p class="meta" id="shotName" style="margin:10px 0"></p><button class="btn small" id="chooseShot2">Choose a different screenshot</button></div>
+        <input type="file" id="shotFile" accept="image/*" class="hidden">
+      </div>
+      <button class="btn" id="analyzeBtn" style="width:100%;margin-top:14px;padding:15px" disabled>Create Section from Screenshot</button>
+      <small class="hint" id="analyzeHint">Analysis starts automatically when you add a screenshot.</small>
+      <div id="analysisBox"></div>
+      <div class="panel" style="margin-top:16px"><h3>Colors from your screenshot</h3><small class="hint">Tap a role under a swatch to apply it as background, card, text or accent.</small><div class="swatches" id="swatches"></div></div>
+    </div>
+    <div>
+      <div class="panel" style="padding:0;overflow:hidden">
+        <div class="row" style="justify-content:space-between;padding:12px 16px;background:var(--panel2)"><b style="letter-spacing:.08em;font-size:13px">LIVE PREVIEW</b><span class="meta">● Updates as you type</span></div>
+        <div id="studioPreview" style="background:#fff;color:#16243d;min-height:340px"></div>
+      </div>
+      <div class="banner" style="margin-top:14px"><b>Honest note:</b> layout, colors and text are recreated from your screenshot, but it will not be a pixel-perfect clone. Replace image placeholders, fonts and animations inside Elementor after importing.</div>
+      <div class="stickybar">
+        <button class="btn" id="studioSave">Save to Library</button>
+        <button class="btn ghost" id="studioDownload">Download JSON</button>
+        <button class="btn ghost" id="studioCopy">Copy JSON</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Edit generated section</h3>
+    <div class="two">
+      <div>
+        <label>Layout<select id="stLayout">
+          <option value="hero-split">Hero — Split</option><option value="hero-centered">Hero — Centered</option>
+          <option value="services-list">Services List</option><option value="services-list-2col">Services List — 2 Column</option>
+          <option value="features">Features / Cards</option><option value="pricing">Pricing</option>
+          <option value="testimonials">Testimonials</option><option value="faq">FAQ</option>
+          <option value="stats">Stats</option><option value="cta">CTA Banner</option>
+        </select></label>
+        <label>Section name<input id="stName" value="Screenshot Section"></label>
+        <label>Heading<input id="stHeading"></label>
+        <label>Subheading<textarea id="stSub" rows="2"></textarea></label>
+        <label>Button text<input id="stButton"></label>
+      </div>
+      <div>
+        <label>Style toggles</label>
+        <div class="row">
+          <label style="margin:0"><input type="checkbox" id="stNumbered" style="width:auto"> Numbered badges</label>
+          <label style="margin:0"><input type="checkbox" id="stArrows" style="width:auto"> Arrows</label>
+          <label style="margin:0"><input type="checkbox" id="stLines" style="width:auto"> Heading lines</label>
+          <label style="margin:0"><input type="checkbox" id="stIconRow" style="width:auto"> Icon row</label>
+        </div>
+        <label>Colors (background / card / text / accent)</label>
+        <div class="row"><input type="color" id="cBg"><input type="color" id="cCard"><input type="color" id="cText"><input type="color" id="cAccent"></div>
+        <label>Items (title | description / price)</label>
+        <div id="stItems"></div>
+        <button class="btn ghost small" id="addItem">+ Add item</button>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="modal" id="previewModal"><div class="modalbox">
+  <div class="row" style="justify-content:space-between"><h2 id="pmTitle">Preview</h2><button class="iconbtn" onclick="closeModal('previewModal')">✕</button></div>
+  <div class="row"><button class="btn ghost small" data-w="100%">Desktop</button><button class="btn ghost small" data-w="768px">Tablet</button><button class="btn ghost small" data-w="390px">Mobile</button></div>
+  <div class="frame" id="pmFrame" style="width:100%"></div>
+  <div class="row"><button class="btn" id="pmCopy">Copy JSON</button><button class="btn ghost" id="pmDownload">Download JSON</button></div>
+</div></div>
+
+<div class="modal" id="editorModal"><div class="modalbox">
+  <div class="row" style="justify-content:space-between"><h2 id="edTitle">Add Section</h2><button class="iconbtn" onclick="closeModal('editorModal')">✕</button></div>
+  <label>Name<input id="edName"></label>
+  <div class="two"><label>Category<input id="edCategory" value="Imported"></label>
+  <label>Style<select id="edStyle"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+  <label>Tags (comma separated)<input id="edTags"></label>
+  <label>Notes<textarea id="edNotes" rows="2"></textarea></label>
+  <label>Preview image URL (optional)<input id="edImage"></label>
+  <label>Elementor JSON<textarea id="edJson" rows="8" placeholder='{"version":"0.4","title":"My Section","type":"section","content":[...]}'></textarea></label>
+  <div class="row" style="margin-top:16px"><button class="btn" id="edSave">Save Section</button><button class="btn ghost" onclick="closeModal('editorModal')">Cancel</button></div>
+</div></div>
+
+<div class="modal" id="authModal"><div class="modalbox" style="max-width:460px">
+  <div class="row" style="justify-content:space-between"><h2>Team Login</h2><button class="iconbtn" onclick="closeModal('authModal')">✕</button></div>
+  <p class="meta" style="line-height:1.6">Login to use the shared team library. New accounts start as pending — an admin approves editors.</p>
+  <label>Email<input id="authEmail" type="email" autocomplete="email"></label>
+  <label>Password<input id="authPass" type="password" autocomplete="current-password"></label>
+  <div class="row" style="margin-top:16px"><button class="btn" id="loginBtn">Login</button><button class="btn ghost" id="registerBtn">Register</button><button class="btn ghost" id="forgotBtn">Forgot password</button></div>
+  <small class="hint">Registering? After sign-up, check your email and click the confirmation link (check spam/junk too), then login. Ask your admin to approve your account as Editor.</small>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ============================================================
+   CONFIG — Qissay: paste your Supabase values here (README step 3)
+   Supabase Dashboard > Project Settings > API
+   - SUPABASE_URL:      Project URL
+   - SUPABASE_ANON_KEY: anon / publishable key (safe in frontend, RLS protects data)
+   Never paste the service_role key here.
+   ============================================================ */
+const SUPABASE_URL = "PASTE_SUPABASE_URL_HERE";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY_HERE";
+const CONFIGURED = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
+const sb = CONFIGURED && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+let toastTimer;
+function toast(msg, err){ const t=$("toast"); t.textContent=msg; t.className="toast show"+(err?" err":""); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="toast",3600); }
+
+/* ---------- Starter sections (ship in file, show for everyone) ---------- */
+function S(name,category,layout,style,tags,notes,heading,sub,button,items,colors,flags){
+  return {id:"starter-"+uid(),name,category,layout,style,tags,notes,favorite:false,use_count:0,starter:true,
+    data:{heading,subheading:sub,buttonText:button,items:items||[],colors:colors||{},...(flags||{})}};
+}
+const STARTERS=[
+ S("Hero — Dark Restaurant","Hero","hero-split","dark",["dark","animated"],"Bold hero for restaurants and premium brands.","Taste the extraordinary","Fresh, hot and made to order — delivered to your door.","Order Now",[],{bg:"#160d0a",card:"#241611",text:"#fff7ed",accent:"#f59e0b"}),
+ S("Hero — Split Clean","Hero","hero-split","light",["light","saas"],"Clean split hero for services and SaaS.","We build websites that sell","Design, development and SEO under one roof.","Get a Quote",[],{bg:"#ffffff",card:"#eef2ff",text:"#16243d",accent:"#4f46e5"}),
+ S("Hero — Centered Bold","Hero","hero-centered","dark",["dark","bold"],"Centered statement hero.","Your brand, louder.","A clear message, one strong button, nothing else.","Start Today",[],{bg:"#101828",card:"#1d2939",text:"#ffffff",accent:"#d30c5c"}),
+ S("Services — 3 Cards","Services","features","light",["light"],"Three service cards with icons.","What we do","Everything your business needs online.","",[{title:"Web Design",desc:"Modern, fast, mobile-first design."},{title:"Development",desc:"Elementor, Wix and Shopify builds."},{title:"SEO",desc:"Get found on Google."}],{bg:"#ffffff",card:"#f8fafc",text:"#16243d",accent:"#d30c5c"}),
+ S("Services List — Text Stack","Services","services-list","light",["light","list"],"Stacked bold titles with description lines.","Focused Clinical Support for Legal Teams","","Discuss Your Case",[{title:"Medical Record Review",desc:"Analyze clinical records and identify significant findings."},{title:"Medical Chronologies",desc:"Organize medical events into easy to follow timelines."},{title:"Nursing Standards of Care",desc:"Review nursing documentation, assessments, and clinical practices."},{title:"Attorney Consultation",desc:"Explain medical terminology and provide case summaries."}],{bg:"#ffffff",card:"#ffffff",text:"#16243d",accent:"#5a6b88"}),
+ S("Pricing — 3 Plans","Pricing","pricing","dark",["dark","ecommerce"],"Three pricing plans, middle highlighted.","Simple pricing","Pick the plan that fits your store.","",[{title:"Starter",desc:"5 pages, basic SEO",price:"$299"},{title:"Growth",desc:"10 pages, shop setup, SEO",price:"$599"},{title:"Pro",desc:"Unlimited pages, priority support",price:"$999"}],{bg:"#073b4c",card:"#ffffff",text:"#ffffff",accent:"#ffb703"}),
+ S("Testimonials — Cards","Testimonials","testimonials","light",["light"],"Customer quotes in cards.","Clients love us","","",[{title:"Sarah K.",desc:"Our sales doubled after the redesign."},{title:"Ahmed R.",desc:"Fast, honest and easy to work with."},{title:"Maria L.",desc:"Best Elementor work we have hired."}],{bg:"#fff7ed",card:"#ffffff",text:"#3b2f2f",accent:"#ea580c"}),
+ S("FAQ — Accordion","FAQ","faq","light",["light"],"Common questions accordion.","Frequently asked questions","","",[{title:"How long does a website take?",desc:"Most sites launch in 1-2 weeks."},{title:"Do you work with Shopify?",desc:"Yes — setup, theme and products."},{title:"Can I edit it myself?",desc:"Yes, Elementor makes edits easy."}],{bg:"#ffffff",card:"#f8fafc",text:"#16243d",accent:"#92003b"}),
+ S("Stats — Counters","Stats","stats","dark",["dark","animated"],"Big number counters.","Numbers that speak","","",[{title:"250+",desc:"Projects delivered"},{title:"98%",desc:"Happy clients"},{title:"12",desc:"Years experience"},{title:"24/7",desc:"Support"}],{bg:"#111827",card:"#1f2937",text:"#ffffff",accent:"#d30c5c"}),
+ S("CTA — Banner","CTA","cta","dark",["dark"],"Full-width call to action banner.","Ready to start your project?","Book a free consultation today.","Book Now",[],{bg:"#92003b",card:"#92003b",text:"#ffffff",accent:"#ffb703"}),
+ S("Team — 4 Members","Team","features","light",["light"],"Team member cards.","Meet the team","","",[{title:"Ali — Designer",desc:"UI and branding"},{title:"Sara — Developer",desc:"Elementor and Shopify"},{title:"Omar — SEO",desc:"Content and ranking"},{title:"Nina — Support",desc:"Client care"}],{bg:"#ffffff",card:"#fdf2f8",text:"#16243d",accent:"#d30c5c"}),
+ S("Contact — Split Form","Contact","hero-split","light",["light","form"],"Contact split with form placeholder.","Get in touch","Tell us about your project.","Send Message",[],{bg:"#ffffff",card:"#f1f5f9",text:"#16243d",accent:"#0ea5e9"}),
+ S("Header — Logo + Nav + Button","Header","cta","dark",["dark","nav"],"Simple header bar.","YourLogo","Home · Services · Work · Contact","Get Quote",[],{bg:"#0c0d0e",card:"#0c0d0e",text:"#ffffff",accent:"#d30c5c"}),
+ S("Footer — 4 Column","Footer","features","dark",["dark"],"Four column footer links.","Company","","",[{title:"Company",desc:"About · Team · Careers"},{title:"Services",desc:"Design · Shopify · SEO"},{title:"Support",desc:"Help · Contact · FAQ"},{title:"Legal",desc:"Privacy · Terms"}],{bg:"#0c0d0e",card:"#151619",text:"#f5f2f3",accent:"#ff7eb6"}),
+ S("Product Grid — Shop","Products","features","light",["light","ecommerce"],"Shop product cards with prices.","Best sellers","","",[{title:"Product One",desc:"$49 — Add to cart"},{title:"Product Two",desc:"$79 — Add to cart"},{title:"Product Three",desc:"$99 — Add to cart"}],{bg:"#ffffff",card:"#fafafa",text:"#16243d",accent:"#16a34a"}),
+];
+
+/* ---------- Preview renderer ---------- */
+function colorsOf(d){ const c=(d&&d.colors)||{}; return {bg:c.bg||"#ffffff",card:c.card||"#f8fafc",text:c.text||"#16243d",accent:c.accent||"#d30c5c",muted:c.muted||""}; }
+function mutedFor(c){ if(c.muted) return c.muted; return isLight(c.bg)?"#5b6472":"rgba(255,255,255,.75)"; }
+function isLight(hex){ const n=parseInt(String(hex).replace("#",""),16); if(isNaN(n))return true; const r=n>>16,g=(n>>8)&255,b=n&255; return (0.299*r+0.587*g+0.114*b)>150; }
+function headingHtml(d,c,center){
+  const lines=d.headingLines;
+  const h=`<h2 style="font-size:34px;line-height:1.15;color:${c.text};margin:0">${esc(d.heading||"")}</h2>`;
+  const wrapped=lines?`<div style="display:flex;align-items:center;gap:16px;justify-content:center"><span style="flex:1;max-width:110px;height:2px;background:${c.accent}"></span>${h}<span style="flex:1;max-width:110px;height:2px;background:${c.accent}"></span></div>`:h;
+  return `<div style="text-align:${center?"center":"left"}">${wrapped}${d.subheading?`<p style="color:${mutedFor(c)};margin-top:10px;line-height:1.6">${esc(d.subheading)}</p>`:""}</div>`;
+}
+function btnHtml(d,c){ return d.buttonText?`<span style="display:inline-block;background:${c.accent};color:${isLight(c.accent)?"#16243d":"#fff"};font-weight:800;padding:12px 24px;border-radius:10px;margin-top:18px">${esc(d.buttonText)}</span>`:""; }
+function renderPreview(sec){
+  if(sec.preview_image) return `<img src="${esc(sec.preview_image)}" style="width:100%;height:100%;object-fit:cover" alt="">`;
+  if(sec.category==="Templates" && sec.data && sec.data.blocks){
+    return sec.data.blocks.map((b,i)=>`<div style="background:${b.bg||"#111"};color:${b.text||"#fff"};padding:34px 40px;border-bottom:1px solid rgba(0,0,0,.15)"><small style="letter-spacing:.15em;opacity:.7">SECTION ${i+1} OF ${sec.data.blocks.length}</small><h2 style="font-size:30px;margin:8px 0">${esc(b.heading||"")}</h2><p style="opacity:.8;line-height:1.6">${esc(b.text||"")}</p>${b.button?btnHtml({buttonText:b.button},{accent:b.accent||"#d30c5c"}):""}</div>`).join("");
+  }
+  const d=sec.data||{}; const c=colorsOf(d); const items=d.items||[];
+  const pad="padding:44px 40px";
+  if(sec.layout==="hero-split") return `<div style="background:${c.bg};${pad};display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;min-height:300px"><div>${headingHtml(d,c,false)}${btnHtml(d,c)}</div><div style="background:linear-gradient(135deg,${c.card},${c.accent});border-radius:18px;min-height:230px;display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:.2em">IMAGE</div></div>`;
+  if(sec.layout==="hero-centered"||sec.layout==="cta") return `<div style="background:${c.bg};${pad};text-align:center;min-height:260px;display:grid;place-items:center"><div>${headingHtml(d,c,true)}${btnHtml(d,c)}</div></div>`;
+  if(sec.layout==="services-list"||sec.layout==="services-list-2col"){
+    const cols=sec.layout.endsWith("2col")?2:1;
+    return `<div style="background:${c.bg};${pad}">${headingHtml(d,c,false)}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px 40px;margin-top:24px">${items.map(i=>`<div style="padding:12px 0;border-bottom:1px solid ${isLight(c.bg)?"#e5e7eb":"rgba(255,255,255,.15)"}"><b style="color:${c.text}">${esc(i.title)}</b><p style="color:${mutedFor(c)};margin-top:4px;line-height:1.55">${esc(i.desc)}</p></div>`).join("")}</div>${btnHtml(d,c)}</div>`;
+  }
+  if(sec.layout==="faq") return `<div style="background:${c.bg};${pad}">${headingHtml(d,c,true)}<div style="max-width:760px;margin:26px auto 0">${items.map(i=>`<details style="background:${c.card};border-radius:12px;padding:16px 18px;margin-bottom:10px"><summary style="font-weight:800;color:${c.text};cursor:pointer">${esc(i.title)}</summary><p style="color:${mutedFor(c)};margin-top:8px;line-height:1.6">${esc(i.desc)}</p></details>`).join("")}</div></div>`;
+  // card-grid layouts: features, pricing, testimonials, stats
+  const cols=Math.max(1,Math.min(6,items.length||3));
+  const cardText=isLight(c.card)?"#16243d":"#ffffff";
+  const cards=items.map((i,idx)=>{
+    if(d.iconRow) return `<div style="text-align:center;padding:10px 8px;${idx<items.length-1?`border-right:1px solid ${isLight(c.bg)?"#e5e7eb":"rgba(255,255,255,.2)"}`:""}"><div style="font-size:34px;color:${c.accent}">✦</div><b style="color:${c.text};display:block;margin-top:8px">${esc(i.title)}</b></div>`;
+    const badge=d.numbered?`<div style="width:34px;height:34px;border-radius:50%;background:${c.accent};color:#fff;font-weight:900;display:grid;place-items:center;margin:-52px auto 12px;position:relative">${idx+1}</div>`:`<div style="width:46px;height:46px;border-radius:12px;background:${c.accent}22;color:${c.accent};display:grid;place-items:center;font-size:20px;margin-bottom:14px">✦</div>`;
+    const price=i.price?`<div style="font-size:32px;font-weight:900;color:${cardText};margin:8px 0">${esc(i.price)}</div>`:"";
+    const quote=sec.layout==="testimonials"?`<div style="color:${c.accent};font-size:22px">★★★★★</div>`:"";
+    const big=sec.layout==="stats"?`font-size:38px;font-weight:900;color:${c.accent};`:`font-size:19px;color:${cardText};`;
+    return `<div style="background:${c.card};border-radius:16px;padding:${d.numbered?"34px 20px 22px":"22px"};text-align:${d.numbered?"center":"left"};min-width:0">${badge}${quote}<b style="${big}display:block">${esc(i.title)}</b>${price}<p style="color:${isLight(c.card)?"#5b6472":"rgba(255,255,255,.75)"};margin-top:8px;line-height:1.6">${esc(i.desc)}</p>${sec.layout==="pricing"?btnHtml({buttonText:"Choose Plan"},c):""}</div>`;
+  }).join(d.arrows?`<div style="align-self:center;color:${c.accent};font-size:24px;font-weight:900">→</div>`:"");
+  const gridCols=d.arrows?items.map(()=> "1fr").join(" auto "):`repeat(${cols},1fr)`;
+  return `<div style="background:${c.bg};${pad}">${headingHtml(d,c,true)}<div style="display:grid;grid-template-columns:${gridCols};gap:16px;margin-top:${d.numbered?"46px":"28px"};align-items:stretch">${cards}</div>${d.buttonText?`<div style="text-align:center">${btnHtml(d,c)}</div>`:""}</div>`;
+}
+
+/* ---------- Elementor JSON builder ---------- */
+function widget(type,settings){ return {id:uid(),elType:"widget",widgetType:type,settings,elements:[]}; }
+function column(size,elements,settings){ return {id:uid(),elType:"column",settings:Object.assign({_column_size:size},settings||{}),elements}; }
+function sectionEl(columns,settings){ return {id:uid(),elType:"section",settings:settings||{},elements:columns}; }
+function buildElementorJson(sec){
+  if(sec.elementor_json) return sec.elementor_json; // exact imported template
+  const d=sec.data||{}; const c=colorsOf(d); const items=d.items||[];
+  const head=(txt,size,color,align)=>widget("heading",{title:txt,header_size:size||"h2",title_color:color||c.text,align:align||"left",typography_typography:"custom",typography_font_size:{unit:"px",size:size==="h3"?20:36}});
+  const text=(txt,color,align)=>widget("text-editor",{editor:`<p>${esc(txt)}</p>`,text_color:color||mutedFor(c),align:align||"left"});
+  const button=(txt)=>widget("button",{text:txt,link:{url:"#"},align:"left",background_color:c.accent,button_text_color:isLight(c.accent)?"#16243d":"#ffffff",border_radius:{unit:"px",top:10,right:10,bottom:10,left:10}});
+  const bg={background_background:"classic",background_color:c.bg,padding:{unit:"px",top:60,right:40,bottom:60,left:40}};
+  let content=[];
+  if(sec.layout==="hero-split"){
+    content=[sectionEl([column(55,[head(d.heading),text(d.subheading),...(d.buttonText?[button(d.buttonText)]:[])]),
+      column(45,[widget("image",{image:{url:"",id:""},image_size:"large"})])],bg)];
+  } else if(sec.layout==="hero-centered"||sec.layout==="cta"){
+    content=[sectionEl([column(100,[head(d.heading,"h2",c.text,"center"),text(d.subheading,mutedFor(c),"center"),...(d.buttonText?[widget("button",{text:d.buttonText,link:{url:"#"},align:"center",background_color:c.accent,button_text_color:"#ffffff"})]:[])])],bg)];
+  } else if(sec.layout==="services-list"||sec.layout==="services-list-2col"){
+    const listEls=items.flatMap(i=>[head(i.title,"h3"),text(i.desc),widget("divider",{color:isLight(c.bg)?"#e5e7eb":"#333333"})]);
+    if(sec.layout.endsWith("2col")){
+      const half=Math.ceil(items.length/2);
+      const colEls=arr=>arr.flatMap(i=>[head(i.title,"h3"),text(i.desc),widget("divider",{})]);
+      content=[sectionEl([column(100,[head(d.heading)])],bg),
+               sectionEl([column(50,colEls(items.slice(0,half))),column(50,colEls(items.slice(half)))],bg)];
+    } else {
+      content=[sectionEl([column(100,[head(d.heading),...listEls,...(d.buttonText?[button(d.buttonText)]:[])])],bg)];
+    }
+  } else if(sec.layout==="faq"){
+    content=[sectionEl([column(100,[head(d.heading,"h2",c.text,"center"),
+      widget("accordion",{tabs:items.map(i=>({tab_title:i.title,tab_content:`<p>${esc(i.desc)}</p>`}))})])],bg)];
+  } else {
+    const cols=Math.max(1,Math.min(6,items.length||3));
+    const sizes=Array.from({length:cols},(_,i)=>Math.floor(100/cols)+(i<100%cols?1:0));
+    const cardText=isLight(c.card)?"#16243d":"#ffffff";
+    const cardCol=(i,idx)=>{
+      const els=[];
+      if(d.numbered) els.push(widget("html",{html:`<div style="width:36px;height:36px;border-radius:50%;background:${c.accent};color:#fff;font-weight:900;display:grid;place-items:center;margin:0 auto 12px">${idx+1}</div>`}));
+      else if(!d.iconRow) els.push(widget("icon",{selected_icon:{value:"fas fa-star",library:"fa-solid"},primary_color:c.accent,size:{unit:"px",size:28}}));
+      else els.push(widget("icon",{selected_icon:{value:"fas fa-award",library:"fa-solid"},primary_color:c.accent,size:{unit:"px",size:34},align:"center"}));
+      els.push(head(i.title,"h3",d.iconRow?c.text:cardText,d.numbered||d.iconRow?"center":"left"));
+      if(i.price) els.push(head(i.price,"h2",cardText,"left"));
+      if(i.desc) els.push(text(i.desc,isLight(c.card)?"#5b6472":"rgba(255,255,255,.8)",d.numbered?"center":"left"));
+      if(sec.layout==="pricing") els.push(button("Choose Plan"));
+      const st=d.iconRow?{border_border:idx<items.length-1?"solid":"",border_width:{unit:"px",top:0,right:1,bottom:0,left:0},border_color:"#e5e7eb"}
+        :{background_background:"classic",background_color:c.card,border_radius:{unit:"px",top:16,right:16,bottom:16,left:16},padding:{unit:"px",top:24,right:20,bottom:24,left:20}};
+      return column(sizes[idx],els,st);
+    };
+    let colsEls=items.map(cardCol);
+    if(d.arrows && items.length>1){
+      const withArrows=[]; const cardSize=Math.floor(90/items.length);
+      items.forEach((i,idx)=>{ const col=cardCol(i,idx); col.settings._column_size=cardSize; withArrows.push(col);
+        if(idx<items.length-1) withArrows.push(column(5,[widget("html",{html:`<div style="text-align:center;color:${c.accent};font-size:26px;font-weight:900">→</div>`})])); });
+      colsEls=withArrows;
+    }
+    const headEls=d.headingLines
+      ?[widget("html",{html:`<div style="display:flex;align-items:center;gap:16px;justify-content:center"><span style="flex:1;max-width:120px;height:2px;background:${c.accent}"></span><h2 style="color:${c.text};margin:0">${esc(d.heading||"")}</h2><span style="flex:1;max-width:120px;height:2px;background:${c.accent}"></span></div>`})]
+      :[head(d.heading,"h2",c.text,"center")];
+    if(d.subheading) headEls.push(text(d.subheading,mutedFor(c),"center"));
+    content=[sectionEl([column(100,headEls)],bg),sectionEl(colsEls,bg)];
+    if(d.buttonText) content.push(sectionEl([column(100,[widget("button",{text:d.buttonText,link:{url:"#"},align:"center",background_color:c.accent,button_text_color:"#ffffff"})])],bg));
+  }
+  return JSON.stringify({version:"0.4",title:sec.name,type:"section",content},null,2);
+}
+</script>
+<script>
+/* ---------- State + storage ---------- */
+let user=null, profile=null, sections=[...STARTERS], favOnly=false, editingId=null, previewSec=null;
+const localKey="elementor-library-local-v1";
+function loadLocal(){ try{ const raw=localStorage.getItem(localKey); if(raw){ const saved=JSON.parse(raw); sections=[...STARTERS.filter(s=>!saved.some(x=>x.name===s.name)),...saved]; } }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(localKey,JSON.stringify(sections.filter(s=>!s.starter))); }catch(e){} }
+async function loadLibrary(){
+  if(!sb){ loadLocal(); renderAll(); return; }
+  const {data,error}=await sb.from("sections").select("*").order("created_at",{ascending:false});
+  if(error){ toast("Library load failed: "+error.message,true); sections=[...STARTERS]; }
+  else{
+    const db=(data||[]).map(r=>({...r,data:r.data||{},tags:r.tags||[]}));
+    sections=[...STARTERS.filter(s=>!db.some(x=>x.name===s.name)),...db];
+  }
+  renderAll();
+}
+async function persistSection(sec){
+  if(!sb){ saveLocal(); return sec; }
+  if(!user) throw new Error("Login first to save to the shared team library.");
+  if(profile && profile.role==="customer") throw new Error("Your account is pending approval. Ask an admin to make you Editor.");
+  const row={name:sec.name,category:sec.category,tags:sec.tags||[],style:sec.style,notes:sec.notes||"",layout:sec.layout,
+    data:sec.data||{},elementor_json:sec.elementor_json||null,preview_image:sec.preview_image||null,
+    favorite:!!sec.favorite,use_count:sec.use_count||0,owner_id:user.id,updated_at:new Date().toISOString()};
+  if(sec.id && !String(sec.id).startsWith("starter-") && !sec.starter){
+    const {data,error}=await sb.from("sections").update(row).eq("id",sec.id).select().single();
+    if(error) throw error; return {...data,data:data.data||{}};
+  }
+  const {data,error}=await sb.from("sections").insert(row).select().single();
+  if(error) throw error; return {...data,data:data.data||{}};
+}
+async function deleteSection(sec){
+  if(sb && sec.id && !sec.starter){
+    const {error}=await sb.from("sections").delete().eq("id",sec.id);
+    if(error){ toast("Delete failed: "+error.message,true); return false; }
+  }
+  sections=sections.filter(s=>s.id!==sec.id); saveLocal(); renderAll(); return true;
+}
+
+/* ---------- Auth ---------- */
+async function refreshAuth(){
+  if(!sb){ $("userChip").textContent="Local mode (Supabase not configured)"; $("authBtn").textContent="Setup pending"; return; }
+  const {data}=await sb.auth.getUser(); user=data.user||null;
+  profile=null;
+  if(user){ const {data:p}=await sb.from("profiles").select("*").eq("id",user.id).single(); profile=p||{role:"customer"}; }
+  $("userChip").textContent=user?`${user.email} · ${profile?profile.role:"customer"}`:"Not logged in";
+  $("authBtn").textContent=user?"Logout":"Login";
+  if(user && profile && profile.role==="customer") showBanner("Your account is <b>pending approval</b>. You can browse starter sections. Ask an admin to approve you as Editor to use the shared library.","warn");
+  await loadLibrary();
+}
+$("authBtn").onclick=async()=>{ if(!sb){ toast("Add Supabase URL + anon key in index.html first (README step 3).",true); return; }
+  if(user){ await sb.auth.signOut(); user=null; profile=null; toast("Logged out"); refreshAuth(); } else $("authModal").classList.add("open"); };
+$("loginBtn").onclick=async()=>{ const {error}=await sb.auth.signInWithPassword({email:$("authEmail").value.trim(),password:$("authPass").value});
+  if(error) return toast(error.message,true); closeModal("authModal"); toast("Welcome back"); refreshAuth(); };
+$("registerBtn").onclick=async()=>{ const {error}=await sb.auth.signUp({email:$("authEmail").value.trim(),password:$("authPass").value});
+  if(error) return toast(error.message,true);
+  toast("Account created. Check your email and click the confirmation link (check spam/junk), then login."); };
+$("forgotBtn").onclick=async()=>{ const email=$("authEmail").value.trim(); if(!email) return toast("Enter your email first",true);
+  const {error}=await sb.auth.resetPasswordForEmail(email); toast(error?error.message:"Password reset email sent",!!error); };
+
+function showBanner(html,kind){ $("setupBanner").innerHTML=`<div class="banner ${kind==="ok"?"ok":""}">${html}</div>`; }
+if(!CONFIGURED) showBanner("<b>Setup pending:</b> Supabase is not configured yet, so the library saves in this browser only (local mode). Follow README steps 1-3, paste SUPABASE_URL + anon key at the top of index.html, and the shared team library turns on. Screenshot analysis needs the Vercel deploy with GEMINI_API_KEY (README steps 4-6).");
+else showBanner("<b>Team library connected.</b> Login to see and save shared sections. Screenshot analysis runs through Gemini on Vercel.","ok");
+
+/* ---------- Views + rendering ---------- */
+function showView(v){ ["dashboard","library","studio"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v)); }
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showView(t.dataset.view));
+function closeModal(id){ $(id).classList.remove("open"); }
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m) m.classList.remove("open"); }));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") document.querySelectorAll(".modal.open").forEach(m=>m.classList.remove("open")); });
+
+function categories(){ return [...new Set(sections.map(s=>s.category))].sort(); }
+function renderAll(){
+  const favs=sections.filter(s=>s.favorite).length, used=sections.reduce((a,s)=>a+(s.use_count||0),0);
+  $("stats").innerHTML=[[sections.length,"Total sections"],[categories().length,"Categories"],[favs,"Favorites"],[used,"Times used"]]
+    .map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("catChips").innerHTML=categories().map(c=>`<button class="chip" onclick="filterCategory('${esc(c)}')">${esc(c)} · ${sections.filter(s=>s.category===c).length}</button>`).join("");
+  const fc=$("fCategory"); const cur=fc.value;
+  fc.innerHTML='<option value="">All categories</option>'+categories().map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
+  const most=[...sections].filter(s=>s.use_count>0).sort((a,b)=>b.use_count-a.use_count).slice(0,5);
+  $("mostUsed").innerHTML=most.length?most.map(miniRow).join(""):'<div class="panel" style="color:var(--muted)">Copy or download a section and it will show up here.</div>';
+  $("recent").innerHTML=[...sections].slice(-5).reverse().map(miniRow).join("");
+  renderLibrary();
+}
+function miniRow(s){ return `<div class="panel" style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;padding:14px 16px"><div><b>${esc(s.name)}</b><div class="meta">${esc(s.category)}</div></div><button class="btn ghost small" onclick="copyJson('${s.id}')">Copy JSON</button></div>`; }
+function filterCategory(c){ showView("library"); $("fCategory").value=c; renderLibrary(); }
+function filtered(){
+  const q=$("search").value.toLowerCase(), cat=$("fCategory").value, style=$("fStyle").value;
+  let list=sections.filter(s=>(!cat||s.category===cat)&&(!style||s.style===style)&&(!favOnly||s.favorite)&&
+    (!q||(s.name+" "+s.category+" "+(s.tags||[]).join(" ")+" "+(s.notes||"")).toLowerCase().includes(q)));
+  const sort=$("fSort").value;
+  if(sort==="name") list.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sort==="used") list.sort((a,b)=>(b.use_count||0)-(a.use_count||0));
+  else list.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  return list;
+}
+function renderLibrary(){
+  const list=filtered();
+  $("libCount").textContent=`${list.length} of ${sections.length} items`;
+  $("libEmpty").classList.toggle("hidden",list.length>0);
+  $("libraryGrid").innerHTML=list.map(s=>`<article class="card">
+    <div class="preview">${renderPreview(s)}${s.category==="Templates"&&s.data&&s.data.blocks?`<span class="badge">${s.data.blocks.length} sections inside</span>`:""}</div>
+    <div class="cardbody">
+      <div class="row" style="justify-content:space-between"><h3>${esc(s.name)}</h3>
+      <button class="iconbtn star ${s.favorite?"on":""}" title="Favorite" onclick="toggleFav('${s.id}')">${s.favorite?"★":"☆"}</button></div>
+      <div class="meta">${esc(s.category)} · ${esc(s.style)}${s.use_count?` · used ${s.use_count}×`:""}</div>
+      <div class="tags">${(s.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <p class="notes">${esc(s.notes||"")}</p>
+      <div class="cardfoot">
+        <button class="btn ghost small" onclick="openPreview('${s.id}')">Preview</button>
+        <button class="btn small" onclick="copyJson('${s.id}')">Copy JSON</button>
+        <button class="btn ghost small" onclick="downloadJson('${s.id}')">JSON</button>
+        <span style="flex:1"></span>
+        <button class="iconbtn" title="Edit" onclick="openEditor('${s.id}')">✎</button>
+        <button class="iconbtn" title="Delete" onclick="confirmDelete('${s.id}')">🗑</button>
+      </div>
+    </div></article>`).join("");
+}
+["search","fCategory","fStyle","fSort"].forEach(id=>$(id).addEventListener("input",renderLibrary));
+$("favToggle").onclick=()=>{ favOnly=!favOnly; $("favToggle").classList.toggle("active",favOnly); renderLibrary(); };
+function findSec(id){ return sections.find(s=>String(s.id)===String(id)); }
+async function toggleFav(id){ const s=findSec(id); if(!s)return; s.favorite=!s.favorite; renderAll();
+  if(sb&&!s.starter&&user){ await sb.from("sections").update({favorite:s.favorite}).eq("id",s.id); } saveLocal(); }
+async function recordUse(s){ s.use_count=(s.use_count||0)+1; renderAll();
+  if(sb&&!s.starter&&user){ await sb.from("sections").update({use_count:s.use_count}).eq("id",s.id); } saveLocal(); }
+async function copyText(t,msg){ try{ await navigator.clipboard.writeText(t); toast(msg||"Copied"); }catch(e){ toast("Copy failed — use Download instead",true); } }
+function download(name,text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  a.download=name.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").toLowerCase()+".json"; a.click(); URL.revokeObjectURL(a.href); }
+window.copyJson=id=>{ const s=findSec(id); if(s){ copyText(buildElementorJson(s),"Elementor JSON copied — paste/import in WordPress"); recordUse(s); } };
+window.downloadJson=id=>{ const s=findSec(id); if(s){ download(s.name,buildElementorJson(s)); toast("JSON downloaded — WordPress Templates → Import"); recordUse(s); } };
+window.openPreview=id=>{ const s=findSec(id); if(!s)return; previewSec=s; $("pmTitle").textContent=s.name;
+  $("pmFrame").style.width="100%"; $("pmFrame").innerHTML=renderPreview(s); $("previewModal").classList.add("open"); };
+document.querySelectorAll("#previewModal [data-w]").forEach(b=>b.onclick=()=>$("pmFrame").style.width=b.dataset.w);
+$("pmCopy").onclick=()=>previewSec&&copyJson(previewSec.id);
+$("pmDownload").onclick=()=>previewSec&&downloadJson(previewSec.id);
+window.confirmDelete=async id=>{ const s=findSec(id); if(s&&confirm(`Delete "${s.name}" from the library?`)){ if(await deleteSection(s)) toast("Deleted"); } };
+
+/* ---------- Add / edit ---------- */
+window.openEditor=id=>{ editingId=id||null; const s=id?findSec(id):null;
+  $("edTitle").textContent=s?"Edit Section":"Add Section";
+  $("edName").value=s?s.name:""; $("edCategory").value=s?s.category:"Imported"; $("edStyle").value=s?s.style:"light";
+  $("edTags").value=s?(s.tags||[]).join(", "):""; $("edNotes").value=s?s.notes||"":"";
+  $("edImage").value=s?s.preview_image||"":""; $("edJson").value=s?buildElementorJson(s):"";
+  $("editorModal").classList.add("open"); };
+$("addBtn").onclick=()=>openEditor();
+$("edSave").onclick=async()=>{
+  const name=$("edName").value.trim(); if(!name) return toast("Give the section a name",true);
+  let parsed; try{ parsed=JSON.parse($("edJson").value); }catch(e){ return toast("That JSON is not valid. Paste an exported Elementor JSON.",true); }
+  if(!parsed||!Array.isArray(parsed.content)) return toast("That is not Elementor JSON (no content array).",true);
+  const isTemplate=parsed.type==="page"||parsed.type==="template";
+  const sec=editingId?findSec(editingId):{id:uid(),favorite:false,use_count:0};
+  Object.assign(sec,{name,category:isTemplate?"Templates":($("edCategory").value.trim()||"Imported"),style:$("edStyle").value,
+    tags:$("edTags").value.split(",").map(t=>t.trim()).filter(Boolean),notes:$("edNotes").value,
+    preview_image:$("edImage").value.trim()||null,layout:sec.layout||"features",data:sec.data||{},
+    elementor_json:JSON.stringify(parsed,null,2)});
+  if(isTemplate) sec.data={...sec.data,blocks:templateBlocks(parsed)};
+  try{ const saved=await persistSection(sec);
+    const i=sections.findIndex(s=>String(s.id)===String(editingId));
+    if(i>=0) sections[i]={...sections[i],...saved}; else sections.unshift(saved);
+    saveLocal(); renderAll(); closeModal("editorModal"); toast("Section saved to library");
+  }catch(e){ toast(e.message||"Save failed",true); }
+};
+
+/* ---------- Import / export ---------- */
+function templateBlocks(tpl){
+  return (tpl.content||[]).map(block=>{
+    let heading="",text="",button="",bg="",color="";
+    (function walk(el){
+      const st=el.settings||{};
+      if(!bg&&st.background_color) bg=st.background_color;
+      if(el.widgetType==="heading"&&!heading){ heading=st.title||""; color=st.title_color||""; }
+      else if(el.widgetType==="text-editor"&&!text) text=String(st.editor||"").replace(/<[^>]+>/g," ").trim().slice(0,220);
+      else if(el.widgetType==="button"&&!button) button=st.text||"";
+      (el.elements||[]).forEach(walk);
+    })(block);
+    return {heading,text,button,bg:bg||"#111827",text:color||(isLight(bg||"#111827")?"#16243d":"#ffffff"),accent:"#d30c5c"};
+  });
+}
+async function importSections(list,sourceLabel){
+  let added=0,skipped=0,updated=0;
+  for(const incoming of list){
+    const json=incoming.elementor_json||buildElementorJson(incoming);
+    const dupe=sections.find(s=>s.name===incoming.name);
+    if(dupe && (dupe.elementor_json||buildElementorJson(dupe))===json){ skipped++; continue; }
+    if(dupe){ Object.assign(dupe,incoming,{id:dupe.id,favorite:dupe.favorite,use_count:dupe.use_count});
+      try{ await persistSection(dupe); }catch(e){} updated++; continue; }
+    try{ const saved=await persistSection(incoming); sections.unshift(saved); added++; }
+    catch(e){ sections.unshift(incoming); added++; }
+  }
+  saveLocal(); renderAll(); showView("library");
+  if(added) toast(`Imported ${added} item${added>1?"s":""}${sourceLabel?" — "+sourceLabel:""}`);
+  else if(updated) toast("Updated existing item in library");
+  else if(skipped) toast("Already in library — no duplicate created");
+}
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=""; if(!file)return;
+  let parsed; try{ parsed=JSON.parse(await file.text()); }catch(err){ return toast("That file is not valid JSON.",true); }
+  // Library backup
+  if(parsed && Array.isArray(parsed.sections)){
+    return importSections(parsed.sections.map(s=>({...s,id:uid(),starter:false})),"library backup");
+  }
+  // Elementor template / section (template stays ONE item, never split)
+  const tpl=Array.isArray(parsed)?{version:"0.4",title:file.name.replace(/\.json$/i,""),type:"section",content:parsed}:parsed;
+  if(tpl && Array.isArray(tpl.content)){
+    const isTemplate=tpl.type==="page"||tpl.type==="template"||tpl.content.length>1;
+    const name=tpl.title||file.name.replace(/\.json$/i,"");
+    const sec={id:uid(),name,category:isTemplate?"Templates":"Imported",style:"dark",
+      tags:["imported","elementor",isTemplate?"template":"section"],layout:"features",favorite:false,use_count:0,
+      notes:isTemplate?`Imported template with ${tpl.content.length} sections inside — saved as one template item, not divided into sections. Copy/Download returns the original template JSON.`
+                      :"Imported Elementor section. Copy/Download returns the original JSON.",
+      data:isTemplate?{blocks:templateBlocks(tpl)}:{heading:name,items:[]},
+      elementor_json:JSON.stringify(tpl,null,2)};
+    return importSections([sec],isTemplate?`template: ${name} (${tpl.content.length} sections inside)`:`section: ${name}`);
+  }
+  toast("That file is not a library backup or Elementor template JSON.",true);
+};
+$("exportBtn").onclick=()=>{ download("elementor-section-library-backup",
+  JSON.stringify({exportedAt:new Date().toISOString(),sections:sections.filter(s=>!s.starter)},null,2));
+  toast("Library backup downloaded"); };
+</script>
+<script>
+/* ---------- Screenshot studio ---------- */
+let studio={layout:"features",name:"Screenshot Section",heading:"A headline that sells the offer",
+  subheading:"One or two lines that explain the benefit clearly.",buttonText:"Get Started",
+  items:[{title:"First point",desc:"Short description."},{title:"Second point",desc:"Short description."},{title:"Third point",desc:"Short description."}],
+  numbered:false,arrows:false,headingLines:false,iconRow:false,
+  colors:{bg:"#ffffff",card:"#f8fafc",text:"#16243d",accent:"#d30c5c"}};
+let shotDataUrl=null, palette=[];
+
+function studioSection(){ return {id:uid(),name:studio.name,category:categoryForLayout(studio.layout),
+  style:isLight(studio.colors.bg)?"light":"dark",tags:["screenshot"],notes:"Generated from screenshot.",
+  layout:studio.layout,favorite:false,use_count:0,
+  data:{heading:studio.heading,subheading:studio.subheading,buttonText:studio.buttonText,items:studio.items,
+    numbered:studio.numbered,arrows:studio.arrows,headingLines:studio.headingLines,iconRow:studio.iconRow,colors:studio.colors}}; }
+function categoryForLayout(l){ return {"hero-split":"Hero","hero-centered":"Hero","services-list":"Services","services-list-2col":"Services",
+  features:"Services",pricing:"Pricing",testimonials:"Testimonials",faq:"FAQ",stats:"Stats",cta:"CTA"}[l]||"Imported"; }
+function syncStudioForm(){
+  $("stLayout").value=studio.layout; $("stName").value=studio.name; $("stHeading").value=studio.heading;
+  $("stSub").value=studio.subheading; $("stButton").value=studio.buttonText;
+  $("stNumbered").checked=studio.numbered; $("stArrows").checked=studio.arrows;
+  $("stLines").checked=studio.headingLines; $("stIconRow").checked=studio.iconRow;
+  $("cBg").value=studio.colors.bg; $("cCard").value=studio.colors.card; $("cText").value=studio.colors.text; $("cAccent").value=studio.colors.accent;
+  $("stItems").innerHTML=studio.items.map((i,idx)=>`<div class="itemrow">
+    <input value="${esc(i.title)}" placeholder="Title" oninput="studio.items[${idx}].title=this.value;drawStudio()">
+    <input value="${esc(i.price?i.price+" — ":"")}${esc(i.desc)}" placeholder="Description / price" oninput="studio.items[${idx}].desc=this.value;studio.items[${idx}].price='';drawStudio()">
+    <button class="iconbtn" onclick="studio.items.splice(${idx},1);syncStudioForm();drawStudio()">✕</button></div>`).join("");
+}
+function drawStudio(){ $("studioPreview").innerHTML=renderPreview(studioSection()); }
+["stLayout","stName","stHeading","stSub","stButton"].forEach(id=>$(id).addEventListener("input",()=>{
+  studio.layout=$("stLayout").value; studio.name=$("stName").value; studio.heading=$("stHeading").value;
+  studio.subheading=$("stSub").value; studio.buttonText=$("stButton").value; drawStudio(); }));
+[["stNumbered","numbered"],["stArrows","arrows"],["stLines","headingLines"],["stIconRow","iconRow"]]
+  .forEach(([id,key])=>$(id).addEventListener("change",()=>{ studio[key]=$(id).checked; drawStudio(); }));
+[["cBg","bg"],["cCard","card"],["cText","text"],["cAccent","accent"]]
+  .forEach(([id,key])=>$(id).addEventListener("input",()=>{ studio.colors[key]=$(id).value; drawStudio(); }));
+$("addItem").onclick=()=>{ studio.items.push({title:"New item",desc:"Description"}); syncStudioForm(); drawStudio(); };
+$("studioCopy").onclick=()=>copyText(buildElementorJson(studioSection()),"Elementor JSON copied");
+$("studioDownload").onclick=()=>{ download(studio.name,buildElementorJson(studioSection())); toast("JSON downloaded — WordPress Templates → Import"); };
+$("studioSave").onclick=async()=>{
+  const sec=studioSection();
+  const dupe=sections.find(s=>s.name===sec.name);
+  if(dupe && buildElementorJson(dupe)===buildElementorJson(sec)) return toast("Already in library — no duplicate created");
+  try{ const saved=await persistSection(sec); sections.unshift(saved); saveLocal(); renderAll();
+    toast(sb?"Saved to shared team library":"Saved to library (local mode)"); showView("library"); }
+  catch(e){ toast(e.message||"Save failed",true); }
+};
+
+/* Palette extraction with contrast guard + card surface sampling */
+function extractPalette(img){
+  const canvas=document.createElement("canvas"); const scale=Math.min(1,220/img.naturalWidth);
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext("2d"); ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const buckets=new Map();
+  for(let i=0;i<data.length;i+=16){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const key=[r,g,b].map(v=>Math.round(v/24)*24).join(",");
+    buckets.set(key,(buckets.get(key)||0)+1);
+  }
+  const total=canvas.width*canvas.height/4;
+  let colors=[...buckets.entries()].map(([k,n])=>{ const [r,g,b]=k.split(",").map(Number);
+    return {hex:"#"+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,"0")).join(""),r,g,b,share:n/total}; })
+    .sort((a,b)=>b.share-a.share);
+  const dedup=[];
+  for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<36)) dedup.push(c); if(dedup.length>=8)break; }
+  return dedup;
+}
+function luminance(c){ return (0.299*c.r+0.587*c.g+0.114*c.b)/255; }
+function saturation(c){ const mx=Math.max(c.r,c.g,c.b),mn=Math.min(c.r,c.g,c.b); return mx===0?0:(mx-mn)/mx; }
+function guessRoles(pal){
+  if(!pal.length) return studio.colors;
+  const bg=pal[0];
+  const rest=pal.slice(1);
+  // Card surface: large distinct low-saturation color different from bg (e.g. white cards on teal)
+  const card=rest.find(c=>saturation(c)<0.25&&Math.abs(luminance(c)-luminance(bg))>0.25&&c.share>0.04)
+          || rest.find(c=>Math.abs(luminance(c)-luminance(bg))>0.15) || bg;
+  // Text: strongest contrast vs bg, never near-bg grey
+  const text=[...pal].sort((a,b)=>Math.abs(luminance(b)-luminance(bg))-Math.abs(luminance(a)-luminance(bg)))[0];
+  const textHex=Math.abs(luminance(text)-luminance(bg))<0.35?(isLight(bg.hex)?"#16243d":"#ffffff"):text.hex;
+  // Accent: most saturated color with meaningful share
+  const accent=[...pal].filter(c=>saturation(c)>0.35).sort((a,b)=>saturation(b)*Math.min(b.share*6,1)-saturation(a)*Math.min(a.share*6,1))[0]
+            || rest[0] || bg;
+  return {bg:bg.hex,card:card.hex,text:textHex,accent:accent.hex};
+}
+function drawSwatches(){
+  $("swatches").innerHTML=palette.map(c=>`<div class="swatch"><i style="background:${c.hex}"></i>${c.hex}<br>
+    ${["bg","card","text","accent"].map(r=>`<button onclick="studio.colors.${r}='${c.hex}';syncStudioForm();drawStudio()">${r}</button>`).join("")}</div>`).join("");
+}
+
+/* Upload + AUTO analysis */
+const drop=$("drop");
+$("chooseShot").onclick=e=>{ e.stopPropagation(); $("shotFile").click(); };
+$("chooseShot2").onclick=e=>{ e.stopPropagation(); $("shotFile").click(); };
+drop.addEventListener("dragover",e=>{ e.preventDefault(); drop.style.borderColor="var(--pink-soft)"; });
+drop.addEventListener("dragleave",()=>drop.style.borderColor="");
+drop.addEventListener("drop",e=>{ e.preventDefault(); drop.style.borderColor=""; const f=e.dataTransfer.files[0]; if(f) handleShot(f); });
+$("shotFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) handleShot(f); };
+$("analyzeBtn").onclick=()=>{ if(shotDataUrl) analyzeShot(); };
+
+function handleShot(file){
+  if(!file.type.startsWith("image/")) return toast("Please choose an image screenshot",true);
+  const reader=new FileReader();
+  reader.onload=()=>{
+    shotDataUrl=reader.result;
+    $("shotImg").src=shotDataUrl; $("shotName").textContent=file.name;
+    $("dropEmpty").classList.add("hidden"); $("dropFilled").classList.remove("hidden");
+    $("analyzeBtn").disabled=false; $("analyzeBtn").textContent="Re-analyze Screenshot";
+    const img=new Image();
+    img.onload=()=>{ palette=extractPalette(img); studio.colors=guessRoles(palette); drawSwatches(); syncStudioForm(); drawStudio(); analyzeShot(); };
+    img.src=shotDataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+async function analyzeShot(){
+  if(!shotDataUrl) return;
+  $("analyzeHint").innerHTML='<span class="spin"></span> Analyzing screenshot… detecting layout, text and colors';
+  $("analysisBox").innerHTML="";
+  try{
+    const [meta,b64]=shotDataUrl.split(",");
+    const mimeType=(meta.match(/data:(.*?);/)||[])[1]||"image/png";
+    const res=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({imageBase64:b64,mimeType})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||("Analysis failed ("+res.status+")"));
+    const a=data.analysis;
+    studio.layout=a.layout; studio.heading=a.heading||studio.heading;
+    studio.subheading=a.subheading||""; studio.buttonText=a.buttonText||"";
+    if(a.items&&a.items.length) studio.items=a.items;
+    studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow;
+    studio.name=(a.heading||"Screenshot Section").slice(0,60);
+    // Contrast guard: text must read on bg
+    if(isLight(studio.colors.bg)===isLight(studio.colors.text)) studio.colors.text=isLight(studio.colors.bg)?"#16243d":"#ffffff";
+    syncStudioForm(); drawStudio();
+    const layoutName=$("stLayout").selectedOptions[0].textContent;
+    $("analysisBox").innerHTML=`<div class="analysis"><b>Analysis result</b><br>${esc(a.description||"")}
+      <br><b>Detected layout:</b> ${esc(layoutName)} · <b>Columns detected:</b> ${a.columns} column${a.columns>1?"s":""} in one row
+      <br><b>Background:</b> ${esc(a.background)} ${studio.colors.bg} · <b>Card:</b> ${studio.colors.card} · <b>Text:</b> ${studio.colors.text} · <b>Accent:</b> ${studio.colors.accent}
+      <br><b>Heading found:</b> ${esc(a.heading||"—")} · <b>Items found:</b> ${studio.items.length} · <b>Button:</b> ${esc(a.buttonText||"— none —")}
+      ${a.numbered?"<br>Numbered badges detected.":""}${a.arrows?" Arrows between items detected.":""}${a.iconRow?" Icon-row style detected.":""}
+      </div>`;
+    $("analyzeHint").textContent="Analysis applied automatically. Edit anything below, then Save to Library or Download JSON.";
+    toast("Screenshot analyzed — design recreated");
+  }catch(err){
+    $("analyzeHint").textContent="Automatic analysis could not run. Colors were still extracted — pick the layout and edit the words manually below.";
+    $("analysisBox").innerHTML=`<div class="banner" style="margin-top:14px"><b>Analysis note:</b> ${esc(err.message||"failed")}<br>
+      <small class="hint">On the live Vercel site this runs through Gemini free tier (GEMINI_API_KEY env var). Opening index.html as a local file cannot call /api/analyze.</small></div>`;
+  }
+}
+
+/* Init */
+syncStudioForm(); drawStudio();
+if(sb){ sb.auth.onAuthStateChange(()=>refreshAuth()); refreshAuth(); }
+else { loadLocal(); renderAll(); $("userChip").textContent="Local mode (Supabase not configured)"; }
+</script>
+</body>
+</html>
