@@ -225,8 +225,8 @@ small.hint{color:var(--muted);line-height:1.5;display:block;margin-top:8px}
    - SUPABASE_ANON_KEY: anon / publishable key (safe in frontend, RLS protects data)
    Never paste the service_role key here.
    ============================================================ */
-const SUPABASE_URL = "PASTE_SUPABASE_URL_HERE";
-const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY_HERE";
+const SUPABASE_URL = "https://mlaeiyosuflggevwspmt.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7yZrSUBrKdpD4pCmVxPJVA_6U0aU7_n";
 const CONFIGURED = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
 const sb = CONFIGURED && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
