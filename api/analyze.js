@@ -2,7 +2,7 @@
 // The API key lives ONLY in the Vercel environment variable GEMINI_API_KEY.
 // Never put the key in frontend code or in this file.
 
-const MODELS = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash"];
+const MODELS = process.env.GROQ_API_KEY ? [] : (process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-2.5-flash-lite"]);
 
 const PROMPT = `You are analyzing a screenshot of a website section so it can be recreated as an Elementor section.
 Look at the image carefully and return ONLY valid JSON with this exact shape:
@@ -88,7 +88,7 @@ module.exports = async (req, res) => {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
             body: JSON.stringify({
-              model: process.env.GROQ_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct",
+              model: process.env.GROQ_MODEL || "qwen/qwen3.8-27b",
               temperature: 0.1,
               response_format: { type: "json_object" },
               messages: [{
