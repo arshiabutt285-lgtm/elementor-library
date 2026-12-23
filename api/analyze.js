@@ -2,7 +2,7 @@
 // The API key lives ONLY in the Vercel environment variable GEMINI_API_KEY.
 // Never put the key in frontend code or in this file.
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODELS = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash"];
 
 const PROMPT = `You are analyzing a screenshot of a website section so it can be recreated as an Elementor section.
 Look at the image carefully and return ONLY valid JSON with this exact shape:
@@ -48,37 +48,42 @@ module.exports = async (req, res) => {
     if (imageBase64.length > 8 * 1024 * 1024) {
       return res.status(413).json({ error: "Image too large. Please use a screenshot under ~6MB." });
     }
-    const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(MODEL) +
-      ":generateContent?key=" +
-      encodeURIComponent(apiKey);
-
-    const geminiRes = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: PROMPT },
-              { inline_data: { mime_type: mimeType || "image/png", data: imageBase64 } },
-            ],
-          },
-        ],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
-      }),
-    });
-
-    const data = await geminiRes.json().catch(() => ({}));
-    if (!geminiRes.ok) {
-      const msg =
+    let geminiRes = null;
+    let data = {};
+    let lastError = "";
+    for (const model of MODELS) {
+      const url =
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(model) +
+        ":generateContent?key=" +
+        encodeURIComponent(apiKey);
+      geminiRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: PROMPT },
+                { inline_data: { mime_type: mimeType || "image/png", data: imageBase64 } },
+              ],
+            },
+          ],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+        }),
+      });
+      data = await geminiRes.json().catch(() => ({}));
+      if (geminiRes.ok) break;
+      lastError =
         (data && data.error && data.error.message) || "Gemini API error (" + geminiRes.status + ")";
-      const hint =
-        geminiRes.status === 429
-          ? " Free tier limit reached for now — wait a minute and try again."
-          : "";
-      return res.status(502).json({ error: msg + hint });
+      // Retry next model on busy/limit/deprecated; stop on auth errors.
+      if (![400, 404, 429, 500, 503].includes(geminiRes.status)) break;
+    }
+    if (!geminiRes || !geminiRes.ok) {
+      const hint = geminiRes && geminiRes.status === 429
+        ? " Free tier limit reached for now — wait a minute and try again."
+        : " Please try again in a moment.";
+      return res.status(502).json({ error: (lastError || "Gemini API error") + hint });
     }
 
     const text =
