@@ -228,7 +228,7 @@ small.hint{color:var(--muted);line-height:1.5;display:block;margin-top:8px}
 const SUPABASE_URL = "https://mlaeiyosuflggevwspmt.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7yZrSUBrKdpD4pCmVxPJVA_6U0aU7_n";
 const CONFIGURED = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
-const sb = CONFIGURED && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const sb = CONFIGURED && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"elementor-library-auth"}}) : null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -402,15 +402,25 @@ async function deleteSection(sec){
 }
 
 /* ---------- Auth ---------- */
+let refreshingAuth=false;
 async function refreshAuth(){
   if(!sb){ $("userChip").textContent="Local mode (Supabase not configured)"; $("authBtn").textContent="Setup pending"; return; }
-  const {data}=await sb.auth.getUser(); user=data.user||null;
+  if(refreshingAuth) return; refreshingAuth=true;
+  try{
+  const {data:sessionData}=await sb.auth.getSession();
+  let sessionUser=sessionData&&sessionData.session?sessionData.session.user:null;
+  if(sessionUser){ const {data}=await sb.auth.getUser(); if(data&&data.user) sessionUser=data.user; }
+  user=sessionUser||null;
   profile=null;
-  if(user){ const {data:p}=await sb.from("profiles").select("*").eq("id",user.id).single(); profile=p||{role:"customer"}; }
+  if(user){ const {data:p,error:pErr}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if(pErr) toast("Profile load failed: "+pErr.message,true);
+    profile=p||{role:"customer"}; }
   $("userChip").textContent=user?`${user.email} · ${profile?profile.role:"customer"}`:"Not logged in";
   $("authBtn").textContent=user?"Logout":"Login";
   if(user && profile && profile.role==="customer") showBanner("Your account is <b>pending approval</b>. You can browse starter sections. Ask an admin to approve you as Editor to use the shared library.","warn");
+  else if(user) showBanner("<b>Team library connected.</b> Logged in as "+esc(profile?profile.role:"")+". Shared sections save for the whole team.","ok");
   await loadLibrary();
+  }finally{ refreshingAuth=false; }
 }
 $("authBtn").onclick=async()=>{ if(!sb){ toast("Add Supabase URL + anon key in index.html first (README step 3).",true); return; }
   if(user){ await sb.auth.signOut(); user=null; profile=null; toast("Logged out"); refreshAuth(); } else $("authModal").classList.add("open"); };
@@ -735,7 +745,7 @@ async function analyzeShot(){
 
 /* Init */
 syncStudioForm(); drawStudio();
-if(sb){ sb.auth.onAuthStateChange(()=>refreshAuth()); refreshAuth(); }
+if(sb){ sb.auth.onAuthStateChange((event)=>{ if(event==="SIGNED_OUT"){ user=null; profile=null; } refreshAuth(); }); refreshAuth(); }
 else { loadLocal(); renderAll(); $("userChip").textContent="Local mode (Supabase not configured)"; }
 </script>
 </body>

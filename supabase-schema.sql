@@ -104,3 +104,10 @@ create policy "sections owner or admin delete" on public.sections
 --   update public.profiles set role = 'admin' where email = 'you@company.com';
 -- To approve a teammate as editor:
 --   update public.profiles set role = 'editor' where email = 'teammate@company.com';
+
+-- Table privileges (RLS policies above still control which rows are visible)
+grant select, insert, update, delete on public.sections to authenticated;
+grant select, update on public.profiles to authenticated;
+grant execute on function public.my_role() to authenticated, anon;
+grant execute on function public.is_team() to authenticated, anon;
+grant execute on function public.is_admin() to authenticated, anon;
