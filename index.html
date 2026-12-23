@@ -289,14 +289,16 @@ function renderPreview(sec){
   const cardText=isLight(c.card)?"#16243d":"#ffffff";
   const cards=items.map((i,idx)=>{
     if(d.iconRow) return `<div style="text-align:center;padding:10px 8px;${idx<items.length-1?`border-right:1px solid ${isLight(c.bg)?"#e5e7eb":"rgba(255,255,255,.2)"}`:""}"><div style="font-size:34px;color:${c.accent}">✦</div><b style="color:${c.text};display:block;margin-top:8px">${esc(i.title)}</b></div>`;
-    const badge=d.numbered?`<div style="width:34px;height:34px;border-radius:50%;background:${c.accent};color:#fff;font-weight:900;display:grid;place-items:center;margin:-52px auto 12px;position:relative">${idx+1}</div>`:`<div style="width:46px;height:46px;border-radius:12px;background:${c.accent}22;color:${c.accent};display:grid;place-items:center;font-size:20px;margin-bottom:14px">✦</div>`;
+    const badge=d.numbered?`<div style="width:34px;height:34px;border-radius:50%;background:${c.accent};color:#fff;font-weight:900;display:grid;place-items:center;margin:${d.splitBg?"0 auto 12px":"-52px auto 12px"};position:relative">${idx+1}</div>`:`<div style="width:46px;height:46px;border-radius:12px;background:${c.accent}22;color:${c.accent};display:grid;place-items:center;font-size:20px;margin-bottom:14px">✦</div>`;
     const price=i.price?`<div style="font-size:32px;font-weight:900;color:${cardText};margin:8px 0">${esc(i.price)}</div>`:"";
     const quote=sec.layout==="testimonials"?`<div style="color:${c.accent};font-size:22px">★★★★★</div>`:"";
     const big=sec.layout==="stats"?`font-size:38px;font-weight:900;color:${c.accent};`:`font-size:19px;color:${cardText};`;
     return `<div style="background:${c.card};border-radius:16px;padding:${d.numbered?"34px 20px 22px":"22px"};text-align:${d.numbered?"center":"left"};min-width:0">${badge}${quote}<b style="${big}display:block">${esc(i.title)}</b>${price}<p style="color:${isLight(c.card)?"#5b6472":"rgba(255,255,255,.75)"};margin-top:8px;line-height:1.6">${esc(i.desc)}</p>${sec.layout==="pricing"?btnHtml({buttonText:"Choose Plan"},c):""}</div>`;
   }).join(d.arrows?`<div style="align-self:center;color:${c.accent};font-size:24px;font-weight:900">→</div>`:"");
   const gridCols=d.arrows?items.map(()=> "1fr").join(" auto "):`repeat(${cols},1fr)`;
-  return `<div style="background:${c.bg};${pad}">${headingHtml(d,c,true)}<div style="display:grid;grid-template-columns:${gridCols};gap:16px;margin-top:${d.numbered?"46px":"28px"};align-items:stretch">${cards}</div>${d.buttonText?`<div style="text-align:center">${btnHtml(d,c)}</div>`:""}</div>`;
+  const sectionBg=d.splitBg?`linear-gradient(180deg,${c.bg} 0%,${c.bg} 58%,${c.bg2||"#ffffff"} 58%,${c.bg2||"#ffffff"} 100%)`:c.bg;
+  const eyebrow=d.eyebrow?`<div style="text-align:center;color:${c.accent};font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px">${esc(d.eyebrow)}</div>`:"";
+  return `<div style="background:${sectionBg};${pad}">${eyebrow}${headingHtml(d,c,true)}<div style="display:grid;grid-template-columns:${gridCols};gap:16px;margin-top:${d.numbered&&!d.splitBg?"46px":"28px"};align-items:stretch">${cards}</div>${d.buttonText?`<div style="text-align:center">${btnHtml(d,c)}</div>`:""}</div>`;
 }
 
 /* ---------- Elementor JSON builder ---------- */
@@ -599,7 +601,7 @@ $("exportBtn").onclick=()=>{ download("elementor-section-library-backup",
 let studio={layout:"features",name:"Screenshot Section",heading:"A headline that sells the offer",
   subheading:"One or two lines that explain the benefit clearly.",buttonText:"Get Started",
   items:[{title:"First point",desc:"Short description."},{title:"Second point",desc:"Short description."},{title:"Third point",desc:"Short description."}],
-  numbered:false,arrows:false,headingLines:false,iconRow:false,
+  numbered:false,arrows:false,headingLines:false,iconRow:false,splitBg:false,eyebrow:"",
   colors:{bg:"#ffffff",card:"#f8fafc",text:"#16243d",accent:"#d30c5c"}};
 let shotDataUrl=null, palette=[];
 
@@ -607,7 +609,7 @@ function studioSection(){ return {id:uid(),name:studio.name,category:categoryFor
   style:isLight(studio.colors.bg)?"light":"dark",tags:["screenshot"],notes:"Generated from screenshot.",
   layout:studio.layout,favorite:false,use_count:0,
   data:{heading:studio.heading,subheading:studio.subheading,buttonText:studio.buttonText,items:studio.items,
-    numbered:studio.numbered,arrows:studio.arrows,headingLines:studio.headingLines,iconRow:studio.iconRow,colors:studio.colors}}; }
+    numbered:studio.numbered,arrows:studio.arrows,headingLines:studio.headingLines,iconRow:studio.iconRow,splitBg:studio.splitBg,eyebrow:studio.eyebrow,colors:studio.colors}}; }
 function categoryForLayout(l){ return {"hero-split":"Hero","hero-centered":"Hero","services-list":"Services","services-list-2col":"Services",
   features:"Services",pricing:"Pricing",testimonials:"Testimonials",faq:"FAQ",stats:"Stats",cta:"CTA"}[l]||"Imported"; }
 function syncStudioForm(){
@@ -756,9 +758,9 @@ async function analyzeShot(){
     studio.layout=a.layout; studio.heading=a.heading||studio.heading;
     studio.subheading=a.subheading||""; studio.buttonText=a.buttonText||"";
     if(a.items&&a.items.length) studio.items=a.items;
-    studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow;
+    studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow; studio.splitBg=!!a.splitBackground; studio.eyebrow=a.eyebrow||"";
     studio.name=(a.heading||"Screenshot Section").slice(0,60);
-    if(a.colors){ ["bg","card"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
+    if(a.colors){ ["bg","card","bg2"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
     // Contrast guard: text must read on bg
     if(isLight(studio.colors.bg)===isLight(studio.colors.text)) studio.colors.text=isLight(studio.colors.bg)?"#16243d":"#ffffff";
     syncStudioForm(); drawStudio();

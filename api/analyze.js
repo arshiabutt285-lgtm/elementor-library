@@ -18,8 +18,10 @@ Look at the image carefully and return ONLY valid JSON with this exact shape:
   "arrows": true if arrows appear between items,
   "headingLines": true if decorative lines flank the heading,
   "iconRow": true if items are icon + label only with no card boxes and no descriptions,
+  "splitBackground": true if section background is two-tone split (e.g. dark top half, white bottom half, cards overlapping the split),
+  "eyebrow": "small label above heading exactly as shown, or empty string",
   "background": "light" or "dark",
-  "colors": { "bg": "#hex section background", "card": "#hex card/item surface", "text": "#hex main heading text color", "accent": "#hex accent color: badges, icons, arrows, buttons, lines" }
+  "colors": { "bg": "#hex section background (top color if split)", "bg2": "#hex bottom background color if split, else empty", "card": "#hex card/item surface", "text": "#hex main heading text color", "accent": "#hex accent color: badges, icons, arrows, buttons, lines" }
 }
 Rules:
 - Copy words exactly as they appear. Do not invent text.
@@ -161,6 +163,8 @@ module.exports = async (req, res) => {
     analysis.headingLines = !!analysis.headingLines;
     analysis.iconRow = !!analysis.iconRow;
     analysis.background = analysis.background === "dark" ? "dark" : "light";
+    analysis.splitBackground = !!analysis.splitBackground;
+    analysis.eyebrow = String(analysis.eyebrow || "").slice(0, 60);
     const hexOk = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim());
     const ac = analysis.colors || {};
     analysis.colors = {
@@ -168,6 +172,7 @@ module.exports = async (req, res) => {
       card: hexOk(ac.card) ? ac.card.trim().toLowerCase() : "",
       text: hexOk(ac.text) ? ac.text.trim().toLowerCase() : "",
       accent: hexOk(ac.accent) ? ac.accent.trim().toLowerCase() : "",
+      bg2: hexOk(ac.bg2) ? ac.bg2.trim().toLowerCase() : "",
     };
 
     return res.status(200).json({ analysis });
