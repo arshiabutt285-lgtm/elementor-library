@@ -658,7 +658,7 @@ function extractPalette(img){
     return {hex:"#"+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,"0")).join(""),r,g,b,share:bk.n/total}; })
     .sort((a,b)=>b.share-a.share);
   const dedup=[];
-  for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<24)) dedup.push(c); if(dedup.length>=10)break; }
+  for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<24)) dedup.push(c); if(dedup.length>=14)break; }
   return dedup;
 }
 function luminance(c){ return (0.299*c.r+0.587*c.g+0.114*c.b)/255; }
@@ -672,11 +672,11 @@ function guessRoles(pal){
   const card=rest.filter(c=>c.share>0.05&&dist(c,bg)>28).sort((a,b)=>b.share-a.share)[0]
           || rest.find(c=>dist(c,bg)>40) || bg;
   // Text: darkest bucket on light bg / lightest on dark bg, with real presence (not anti-alias grey)
-  const sorted=[...pal].filter(c=>c.share>0.002).sort((a,b)=>luminance(a)-luminance(b));
+  const sorted=[...pal].filter(c=>c.share>0.0004).sort((a,b)=>luminance(a)-luminance(b));
   const text=isLight(bg.hex)?sorted[0]:sorted[sorted.length-1];
   const textHex=!text||Math.abs(luminance(text)-luminance(bg))<0.35?(isLight(bg.hex)?"#16243d":"#ffffff"):text.hex;
   // Accent: most saturated color with meaningful share
-  const accent=[...pal].filter(c=>saturation(c)>0.3&&c.share>0.003).sort((a,b)=>saturation(b)*Math.min(b.share*8,1)-saturation(a)*Math.min(a.share*8,1))[0]
+  const accent=[...pal].filter(c=>saturation(c)>0.25&&c.share>0.0004&&dist(c,bg)>60&&dist(c,card)>40).sort((a,b)=>saturation(b)*Math.min(b.share*20,1)-saturation(a)*Math.min(a.share*20,1))[0]
             || rest[0] || bg;
   return {bg:bg.hex,card:card.hex,text:textHex,accent:accent.hex};
 }
