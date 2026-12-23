@@ -661,6 +661,8 @@ function extractPalette(img){
   for(const c of colors){ if(!dedup.some(d=>Math.abs(d.r-c.r)+Math.abs(d.g-c.g)+Math.abs(d.b-c.b)<24)) dedup.push(c); if(dedup.length>=10)break; }
   return dedup;
 }
+function luminance(c){ return (0.299*c.r+0.587*c.g+0.114*c.b)/255; }
+function saturation(c){ const mx=Math.max(c.r,c.g,c.b),mn=Math.min(c.r,c.g,c.b); return mx===0?0:(mx-mn)/mx; }
 function guessRoles(pal){
   if(!pal.length) return studio.colors;
   const bg=pal[0];
