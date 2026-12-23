@@ -263,11 +263,19 @@ const STARTERS=[
 function colorsOf(d){ const c=(d&&d.colors)||{}; return {bg:c.bg||"#ffffff",card:c.card||"#f8fafc",text:c.text||"#16243d",accent:c.accent||"#d30c5c",muted:c.muted||""}; }
 function mutedFor(c){ if(c.muted) return c.muted; return isLight(c.bg)?"#5b6472":"rgba(255,255,255,.75)"; }
 function isLight(hex){ const n=parseInt(String(hex).replace("#",""),16); if(isNaN(n))return true; const r=n>>16,g=(n>>8)&255,b=n&255; return (0.299*r+0.587*g+0.114*b)>150; }
-function headingHtml(d,c,center){
+function loadGoogleFonts(){ [...arguments].forEach(f=>{ if(!f) return;
+  const id="gf-"+f.replace(/\s+/g,"-"); if(document.getElementById(id)) return;
+  const l=document.createElement("link"); l.id=id; l.rel="stylesheet";
+  l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(f)+":wght@400;600;700;800&display=swap";
+  document.head.appendChild(l); }); }
+function fontStack(d){ const serif=d.fontStyle==="serif";
+  return {head:d.headingFont?`'${d.headingFont}',${serif?"Georgia,serif":"Inter,sans-serif"}`:(serif?"Georgia,'Times New Roman',serif":"Inter,system-ui,sans-serif"),
+          body:d.bodyFont?`'${d.bodyFont}',Inter,sans-serif`:"Inter,system-ui,sans-serif"}; }
+function headingHtml(d,c,center){ loadGoogleFonts(d.headingFont,d.bodyFont); const fs=fontStack(d);
   const lines=d.headingLines;
-  const h=`<h2 style="font-size:34px;line-height:1.15;color:${c.text};margin:0">${esc(d.heading||"")}</h2>`;
+  const h=`<h2 style="font-family:${fs.head};font-size:34px;line-height:1.15;color:${c.text};margin:0">${esc(d.heading||"")}</h2>`;
   const wrapped=lines?`<div style="display:flex;align-items:center;gap:16px;justify-content:center"><span style="flex:1;max-width:110px;height:2px;background:${c.accent}"></span>${h}<span style="flex:1;max-width:110px;height:2px;background:${c.accent}"></span></div>`:h;
-  return `<div style="text-align:${center?"center":"left"}">${wrapped}${d.subheading?`<p style="color:${mutedFor(c)};margin-top:10px;line-height:1.6">${esc(d.subheading)}</p>`:""}</div>`;
+  return `<div style="text-align:${center?"center":"left"}">${wrapped}${d.subheading?`<p style="font-family:${fs.body};color:${mutedFor(c)};margin-top:10px;line-height:1.6">${esc(d.subheading)}</p>`:""}</div>`;
 }
 function btnHtml(d,c){ return d.buttonText?`<span style="display:inline-block;background:${c.accent};color:${isLight(c.accent)?"#16243d":"#fff"};font-weight:800;padding:12px 24px;border-radius:10px;margin-top:18px">${esc(d.buttonText)}</span>`:""; }
 function renderPreview(sec){
@@ -293,7 +301,7 @@ function renderPreview(sec){
     const price=i.price?`<div style="font-size:32px;font-weight:900;color:${cardText};margin:8px 0">${esc(i.price)}</div>`:"";
     const quote=sec.layout==="testimonials"?`<div style="color:${c.accent};font-size:22px">★★★★★</div>`:"";
     const big=sec.layout==="stats"?`font-size:38px;font-weight:900;color:${c.accent};`:`font-size:19px;color:${cardText};`;
-    return `<div style="background:${c.card};border-radius:16px;padding:${d.numbered?"34px 20px 22px":"22px"};text-align:${d.numbered?"center":"left"};min-width:0">${badge}${quote}<b style="${big}display:block">${esc(i.title)}</b>${price}<p style="color:${isLight(c.card)?"#5b6472":"rgba(255,255,255,.75)"};margin-top:8px;line-height:1.6">${esc(i.desc)}</p>${sec.layout==="pricing"?btnHtml({buttonText:"Choose Plan"},c):""}</div>`;
+    const fs2=fontStack(d); return `<div style="font-family:${fs2.body};background:${c.card};border-radius:16px;padding:${d.numbered?"34px 20px 22px":"22px"};text-align:${d.numbered?"center":"left"};min-width:0">${badge}${quote}<b style="font-family:${fs2.head};${big}display:block">${esc(i.title)}</b>${price}<p style="color:${isLight(c.card)?"#5b6472":"rgba(255,255,255,.75)"};margin-top:8px;line-height:1.6">${esc(i.desc)}</p>${sec.layout==="pricing"?btnHtml({buttonText:"Choose Plan"},c):""}</div>`;
   }).join(d.arrows?`<div style="align-self:center;color:${c.accent};font-size:24px;font-weight:900">→</div>`:"");
   const gridCols=d.arrows?items.map(()=> "1fr").join(" auto "):`repeat(${cols},1fr)`;
   const sectionBg=d.splitBg?`linear-gradient(180deg,${c.bg} 0%,${c.bg} 58%,${c.bg2||"#ffffff"} 58%,${c.bg2||"#ffffff"} 100%)`:c.bg;
@@ -308,7 +316,7 @@ function sectionEl(columns,settings){ return {id:uid(),elType:"section",settings
 function buildElementorJson(sec){
   if(sec.elementor_json) return sec.elementor_json; // exact imported template
   const d=sec.data||{}; const c=colorsOf(d); const items=d.items||[];
-  const head=(txt,size,color,align)=>widget("heading",{title:txt,header_size:size||"h2",title_color:color||c.text,align:align||"left",typography_typography:"custom",typography_font_size:{unit:"px",size:size==="h3"?20:36}});
+  const head=(txt,size,color,align)=>widget("heading",{title:txt,header_size:size||"h2",title_color:color||c.text,align:align||"left",typography_typography:"custom",typography_font_family:(d.headingFont||(d.fontStyle==="serif"?"Playfair Display":"Inter")),typography_font_size:{unit:"px",size:size==="h3"?20:36}});
   const text=(txt,color,align)=>widget("text-editor",{editor:`<p>${esc(txt)}</p>`,text_color:color||mutedFor(c),align:align||"left"});
   const button=(txt)=>widget("button",{text:txt,link:{url:"#"},align:"left",background_color:c.accent,button_text_color:isLight(c.accent)?"#16243d":"#ffffff",border_radius:{unit:"px",top:10,right:10,bottom:10,left:10}});
   const bg={background_background:"classic",background_color:c.bg,padding:{unit:"px",top:60,right:40,bottom:60,left:40}};
@@ -601,7 +609,7 @@ $("exportBtn").onclick=()=>{ download("elementor-section-library-backup",
 let studio={layout:"features",name:"Screenshot Section",heading:"A headline that sells the offer",
   subheading:"One or two lines that explain the benefit clearly.",buttonText:"Get Started",
   items:[{title:"First point",desc:"Short description."},{title:"Second point",desc:"Short description."},{title:"Third point",desc:"Short description."}],
-  numbered:false,arrows:false,headingLines:false,iconRow:false,splitBg:false,eyebrow:"",
+  numbered:false,arrows:false,headingLines:false,iconRow:false,splitBg:false,eyebrow:"",headingFont:"",bodyFont:"",fontStyle:"sans",
   colors:{bg:"#ffffff",card:"#f8fafc",text:"#16243d",accent:"#d30c5c"}};
 let shotDataUrl=null, palette=[];
 
@@ -609,7 +617,7 @@ function studioSection(){ return {id:uid(),name:studio.name,category:categoryFor
   style:isLight(studio.colors.bg)?"light":"dark",tags:["screenshot"],notes:"Generated from screenshot.",
   layout:studio.layout,favorite:false,use_count:0,
   data:{heading:studio.heading,subheading:studio.subheading,buttonText:studio.buttonText,items:studio.items,
-    numbered:studio.numbered,arrows:studio.arrows,headingLines:studio.headingLines,iconRow:studio.iconRow,splitBg:studio.splitBg,eyebrow:studio.eyebrow,colors:studio.colors}}; }
+    numbered:studio.numbered,arrows:studio.arrows,headingLines:studio.headingLines,iconRow:studio.iconRow,splitBg:studio.splitBg,eyebrow:studio.eyebrow,headingFont:studio.headingFont,bodyFont:studio.bodyFont,fontStyle:studio.fontStyle,colors:studio.colors}}; }
 function categoryForLayout(l){ return {"hero-split":"Hero","hero-centered":"Hero","services-list":"Services","services-list-2col":"Services",
   features:"Services",pricing:"Pricing",testimonials:"Testimonials",faq:"FAQ",stats:"Stats",cta:"CTA"}[l]||"Imported"; }
 function syncStudioForm(){
@@ -758,7 +766,7 @@ async function analyzeShot(){
     studio.layout=a.layout; studio.heading=a.heading||studio.heading;
     studio.subheading=a.subheading||""; studio.buttonText=a.buttonText||"";
     if(a.items&&a.items.length) studio.items=a.items;
-    studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow; studio.splitBg=!!a.splitBackground; studio.eyebrow=a.eyebrow||"";
+    studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow; studio.splitBg=!!a.splitBackground; studio.eyebrow=a.eyebrow||""; studio.headingFont=a.headingFont||""; studio.bodyFont=a.bodyFont||""; studio.fontStyle=a.fontStyle||"sans"; loadGoogleFonts(studio.headingFont,studio.bodyFont);
     studio.name=(a.heading||"Screenshot Section").slice(0,60);
     if(a.colors){ ["bg","card","bg2"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
     // Contrast guard: text must read on bg
@@ -769,7 +777,7 @@ async function analyzeShot(){
       <br><b>Detected layout:</b> ${esc(layoutName)} · <b>Columns detected:</b> ${a.columns} column${a.columns>1?"s":""} in one row
       <br><b>Background:</b> ${esc(a.background)} ${studio.colors.bg} · <b>Card:</b> ${studio.colors.card} · <b>Text:</b> ${studio.colors.text} · <b>Accent:</b> ${studio.colors.accent}
       <br><b>Heading found:</b> ${esc(a.heading||"—")} · <b>Items found:</b> ${studio.items.length} · <b>Button:</b> ${esc(a.buttonText||"— none —")}
-      ${a.numbered?"<br>Numbered badges detected.":""}${a.arrows?" Arrows between items detected.":""}${a.iconRow?" Icon-row style detected.":""}
+      ${a.headingFont?`<br><b>Fonts detected:</b> Heading ${esc(a.headingFont)} · Body ${esc(a.bodyFont||"—")} (${esc(a.fontStyle||"sans")})`:""}${a.numbered?"<br>Numbered badges detected.":""}${a.arrows?" Arrows between items detected.":""}${a.iconRow?" Icon-row style detected.":""}
       </div>`;
     $("analyzeHint").textContent="Analysis applied automatically. Edit anything below, then Save to Library or Download JSON.";
     toast("Screenshot analyzed — design recreated");

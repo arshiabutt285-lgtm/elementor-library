@@ -20,6 +20,9 @@ Look at the image carefully and return ONLY valid JSON with this exact shape:
   "iconRow": true if items are icon + label only with no card boxes and no descriptions,
   "splitBackground": true if section background is two-tone split (e.g. dark top half, white bottom half, cards overlapping the split),
   "eyebrow": "small label above heading exactly as shown, or empty string",
+  "headingFont": "closest Google Font name for the heading style, e.g. Playfair Display, Poppins, Inter, Montserrat, Lora, Roboto",
+  "bodyFont": "closest Google Font name for body text, e.g. Inter, Roboto, Open Sans, Lato",
+  "fontStyle": "serif" if heading has serifs, else "sans",
   "background": "light" or "dark",
   "colors": { "bg": "#hex section background (top color if split)", "bg2": "#hex bottom background color if split, else empty", "card": "#hex card/item surface", "text": "#hex main heading text color", "accent": "#hex accent color: badges, icons, arrows, buttons, lines" }
 }
@@ -165,6 +168,10 @@ module.exports = async (req, res) => {
     analysis.background = analysis.background === "dark" ? "dark" : "light";
     analysis.splitBackground = !!analysis.splitBackground;
     analysis.eyebrow = String(analysis.eyebrow || "").slice(0, 60);
+    const fontOk = (v) => /^[A-Za-z][A-Za-z0-9 ]{1,40}$/.test(String(v || "").trim()) ? String(v).trim() : "";
+    analysis.headingFont = fontOk(analysis.headingFont);
+    analysis.bodyFont = fontOk(analysis.bodyFont);
+    analysis.fontStyle = analysis.fontStyle === "serif" ? "serif" : "sans";
     const hexOk = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim());
     const ac = analysis.colors || {};
     analysis.colors = {
