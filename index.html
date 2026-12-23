@@ -36,6 +36,7 @@ nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
 .card:hover{border-color:rgba(211,12,92,.55)}
 .preview{height:230px;overflow:hidden;position:relative;background:#fff;color:#16243d}
+.preview .pv-scale{width:182%;transform:scale(.55);transform-origin:top left;pointer-events:none}
 .preview .scale{transform-origin:top left;width:100%}
 .badge{position:absolute;left:12px;bottom:12px;background:var(--pink);color:#fff;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;z-index:3}
 .cardbody{padding:16px;display:flex;flex-direction:column;gap:9px;flex:1}
@@ -484,7 +485,7 @@ function renderLibrary(){
   $("libCount").textContent=`${list.length} of ${sections.length} items`;
   $("libEmpty").classList.toggle("hidden",list.length>0);
   $("libraryGrid").innerHTML=list.map(s=>`<article class="card">
-    <div class="preview">${renderPreview(s)}${s.category==="Templates"&&s.data&&s.data.blocks?`<span class="badge">${s.data.blocks.length} sections inside</span>`:""}</div>
+    <div class="preview"><div class="pv-scale">${renderPreview(s)}</div>${s.category==="Templates"&&s.data&&s.data.blocks?`<span class="badge">${s.data.blocks.length} sections inside</span>`:""}</div>
     <div class="cardbody">
       <div class="row" style="justify-content:space-between"><h3>${esc(s.name)}</h3>
       <button class="iconbtn star ${s.favorite?"on":""}" title="Favorite" onclick="toggleFav('${s.id}')">${s.favorite?"★":"☆"}</button></div>
