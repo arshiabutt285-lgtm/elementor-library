@@ -2,7 +2,7 @@
 // The API key lives ONLY in the Vercel environment variable GEMINI_API_KEY.
 // Never put the key in frontend code or in this file.
 
-const MODELS = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash"];
+const MODELS = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash"];
 
 const PROMPT = `You are analyzing a screenshot of a website section so it can be recreated as an Elementor section.
 Look at the image carefully and return ONLY valid JSON with this exact shape:
