@@ -80,6 +80,39 @@ module.exports = async (req, res) => {
       if (![400, 404, 429, 500, 503].includes(geminiRes.status)) break;
     }
     if (!geminiRes || !geminiRes.ok) {
+      // Fallback: Groq free vision (set GROQ_API_KEY in Vercel env, no card needed)
+      const groqKey = process.env.GROQ_API_KEY;
+      if (groqKey) {
+        try {
+          const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqKey },
+            body: JSON.stringify({
+              model: process.env.GROQ_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct",
+              temperature: 0.1,
+              response_format: { type: "json_object" },
+              messages: [{
+                role: "user",
+                content: [
+                  { type: "text", text: PROMPT },
+                  { type: "image_url", image_url: { url: "data:" + (mimeType || "image/png") + ";base64," + imageBase64 } },
+                ],
+              }],
+            }),
+          });
+          const groqData = await groqRes.json().catch(() => ({}));
+          const groqText = groqData && groqData.choices && groqData.choices[0] &&
+            groqData.choices[0].message && groqData.choices[0].message.content;
+          if (groqRes.ok && groqText) {
+            data = { candidates: [{ content: { parts: [{ text: groqText }] } }] };
+            geminiRes = { ok: true };
+          } else {
+            lastError = (groqData && groqData.error && groqData.error.message) || lastError;
+          }
+        } catch (e) { /* keep Gemini error */ }
+      }
+    }
+    if (!geminiRes || !geminiRes.ok) {
       const hint = geminiRes && geminiRes.status === 429
         ? " Free tier limit reached for now — wait a minute and try again."
         : " Please try again in a moment.";
