@@ -726,6 +726,7 @@ async function analyzeShot(){
     if(a.items&&a.items.length) studio.items=a.items;
     studio.numbered=!!a.numbered; studio.arrows=!!a.arrows; studio.headingLines=!!a.headingLines; studio.iconRow=!!a.iconRow;
     studio.name=(a.heading||"Screenshot Section").slice(0,60);
+    if(a.colors){ ["bg","card","text","accent"].forEach(k=>{ if(a.colors[k]) studio.colors[k]=a.colors[k]; }); }
     // Contrast guard: text must read on bg
     if(isLight(studio.colors.bg)===isLight(studio.colors.text)) studio.colors.text=isLight(studio.colors.bg)?"#16243d":"#ffffff";
     syncStudioForm(); drawStudio();

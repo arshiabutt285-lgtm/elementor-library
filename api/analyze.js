@@ -18,7 +18,8 @@ Look at the image carefully and return ONLY valid JSON with this exact shape:
   "arrows": true if arrows appear between items,
   "headingLines": true if decorative lines flank the heading,
   "iconRow": true if items are icon + label only with no card boxes and no descriptions,
-  "background": "light" or "dark"
+  "background": "light" or "dark",
+  "colors": { "bg": "#hex section background", "card": "#hex card/item surface", "text": "#hex main heading text color", "accent": "#hex accent color: badges, icons, arrows, buttons, lines" }
 }
 Rules:
 - Copy words exactly as they appear. Do not invent text.
@@ -28,6 +29,7 @@ Rules:
 - Big numbers with labels are "stats". A banner with heading + button is "cta".
 - Heading + text + button + image side by side is "hero-split"; centered heading/text/button is "hero-centered".
 - columns must equal the number of items in one row as seen in the screenshot.
+- colors: read the actual colors from the image as hex. text is the dark heading color (e.g. deep navy), not grey anti-aliasing. accent is the saturated brand color (e.g. gold badges), not a pale tint.
 - Return JSON only, no markdown fences.`;
 
 module.exports = async (req, res) => {
@@ -159,6 +161,14 @@ module.exports = async (req, res) => {
     analysis.headingLines = !!analysis.headingLines;
     analysis.iconRow = !!analysis.iconRow;
     analysis.background = analysis.background === "dark" ? "dark" : "light";
+    const hexOk = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim());
+    const ac = analysis.colors || {};
+    analysis.colors = {
+      bg: hexOk(ac.bg) ? ac.bg.trim().toLowerCase() : "",
+      card: hexOk(ac.card) ? ac.card.trim().toLowerCase() : "",
+      text: hexOk(ac.text) ? ac.text.trim().toLowerCase() : "",
+      accent: hexOk(ac.accent) ? ac.accent.trim().toLowerCase() : "",
+    };
 
     return res.status(200).json({ analysis });
   } catch (err) {
