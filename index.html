@@ -100,6 +100,7 @@ small.hint{color:var(--muted);line-height:1.5;display:block;margin-top:8px}
   <button class="tab active" data-view="dashboard">Dashboard</button>
   <button class="tab" data-view="library">Library</button>
   <button class="tab" data-view="studio">Screenshot to Section</button>
+  <button class="tab" data-view="agent">AI Agent</button>
 </nav>
 
 <section id="view-dashboard">
@@ -124,6 +125,32 @@ small.hint{color:var(--muted);line-height:1.5;display:block;margin-top:8px}
   <p class="meta" id="libCount" style="margin-bottom:12px"></p>
   <div class="grid" id="libraryGrid"></div>
   <div id="libEmpty" class="panel hidden" style="text-align:center;color:var(--muted)">No sections match. Clear search/filters or add a new section.</div>
+</section>
+
+<section id="view-agent" class="hidden">
+  <h2>AI Agent</h2>
+  <p class="meta" style="margin:8px 0 16px">Goal likho, agent khud plan banayega, section design karega, khud check karke theek karega, phir library mein save karne ke liye tayyar dega.</p>
+  <div class="panel">
+    <div class="row" style="gap:10px">
+      <input id="agentGoal" class="search" style="flex:1" placeholder="Misal: Dental clinic ke liye pricing section, blue colors mein">
+      <button class="btn" id="agentRun">Agent chalao</button>
+    </div>
+    <div class="row" style="margin-top:12px;gap:8px">
+      <button class="btn ghost small agent-chip">Restaurant ke liye menu pricing section, dark theme</button>
+      <button class="btn ghost small agent-chip">Gym ke liye features section, green accent</button>
+      <button class="btn ghost small agent-chip">Salon ke liye testimonials section, soft pink</button>
+    </div>
+    <div id="agentSteps" style="margin-top:16px;line-height:2"></div>
+  </div>
+  <div id="agentResult" class="hidden" style="margin-top:16px">
+    <div class="preview" style="height:auto;border-radius:14px"><div id="agentPreview"></div></div>
+    <div class="row" style="margin-top:14px;gap:10px">
+      <button class="btn" id="agentSave">Save to Library</button>
+      <button class="btn ghost" id="agentCopy">Copy JSON</button>
+      <button class="btn ghost" id="agentDownload">Download JSON</button>
+      <button class="btn ghost" id="agentEdit">Screenshot Studio mein edit karo</button>
+    </div>
+  </div>
 </section>
 
 <section id="view-studio" class="hidden">
@@ -261,7 +288,7 @@ const STARTERS=[
 ];
 
 /* ---------- Preview renderer ---------- */
-function colorsOf(d){ const c=(d&&d.colors)||{}; return {bg:c.bg||"#ffffff",card:c.card||"#f8fafc",text:c.text||"#16243d",accent:c.accent||"#d30c5c",muted:c.muted||""}; }
+function colorsOf(d){ const c=(d&&d.colors)||{}; return {bg:c.bg||"#ffffff",bg2:c.bg2||"",card:c.card||"#f8fafc",text:c.text||"#16243d",accent:c.accent||"#d30c5c",muted:c.muted||""}; }
 function mutedFor(c){ if(c.muted) return c.muted; return isLight(c.bg)?"#5b6472":"rgba(255,255,255,.75)"; }
 function isLight(hex){ const n=parseInt(String(hex).replace("#",""),16); if(isNaN(n))return true; const r=n>>16,g=(n>>8)&255,b=n&255; return (0.299*r+0.587*g+0.114*b)>150; }
 function loadGoogleFonts(){ [...arguments].forEach(f=>{ if(!f) return;
@@ -321,6 +348,11 @@ function buildElementorJson(sec){
   const text=(txt,color,align)=>widget("text-editor",{editor:`<p>${esc(txt)}</p>`,text_color:color||mutedFor(c),align:align||"left"});
   const button=(txt)=>widget("button",{text:txt,link:{url:"#"},align:"left",background_color:c.accent,button_text_color:isLight(c.accent)?"#16243d":"#ffffff",border_radius:{unit:"px",top:10,right:10,bottom:10,left:10}});
   const bg={background_background:"classic",background_color:c.bg,padding:{unit:"px",top:60,right:40,bottom:60,left:40}};
+  // Split background: heading section stays top colour; cards section carries the
+  // two-tone gradient so cards overlap the colour boundary like the preview.
+  const bgCards=d.splitBg
+    ? {background_background:"gradient",background_color:c.bg,background_color_stop:{unit:"%",size:38},background_color_b:c.bg2||"#ffffff",background_color_b_stop:{unit:"%",size:38},background_gradient_type:"linear",background_gradient_angle:{unit:"deg",size:180},padding:{unit:"px",top:20,right:40,bottom:60,left:40}}
+    : bg;
   let content=[];
   if(sec.layout==="hero-split"){
     content=[sectionEl([column(55,[head(d.heading),text(d.subheading),...(d.buttonText?[button(d.buttonText)]:[])]),
@@ -367,8 +399,9 @@ function buildElementorJson(sec){
     const headEls=d.headingLines
       ?[widget("html",{html:`<div style="display:flex;align-items:center;gap:16px;justify-content:center"><span style="flex:1;max-width:120px;height:2px;background:${c.accent}"></span><h2 style="color:${c.text};margin:0">${esc(d.heading||"")}</h2><span style="flex:1;max-width:120px;height:2px;background:${c.accent}"></span></div>`})]
       :[head(d.heading,"h2",c.text,"center")];
+    if(d.eyebrow) headEls.unshift(widget("heading",{title:d.eyebrow,header_size:"h6",title_color:c.accent,align:"center",typography_typography:"custom",typography_font_family:(d.bodyFont||"Inter"),typography_font_size:{unit:"px",size:12},typography_font_weight:"800",typography_letter_spacing:{unit:"px",size:2},typography_text_transform:"uppercase"}));
     if(d.subheading) headEls.push(text(d.subheading,mutedFor(c),"center"));
-    content=[sectionEl([column(100,headEls)],bg),sectionEl(colsEls,bg)];
+    content=[sectionEl([column(100,headEls)],bg),sectionEl(colsEls,bgCards)];
     if(d.buttonText) content.push(sectionEl([column(100,[widget("button",{text:d.buttonText,link:{url:"#"},align:"center",background_color:c.accent,button_text_color:"#ffffff"})])],bg));
   }
   return JSON.stringify({version:"0.4",title:sec.name,type:"section",content},null,2);
@@ -448,7 +481,7 @@ if(!CONFIGURED) showBanner("<b>Setup pending:</b> Supabase is not configured yet
 else showBanner("<b>Team library connected.</b> Login to see and save shared sections. Screenshot analysis runs through Gemini on Vercel.","ok");
 
 /* ---------- Views + rendering ---------- */
-function showView(v){ ["dashboard","library","studio"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));
+function showView(v){ ["dashboard","library","studio","agent"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v)); }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showView(t.dataset.view));
 function closeModal(id){ $(id).classList.remove("open"); }
@@ -651,6 +684,42 @@ $("studioSave").onclick=async()=>{
     toast(sb?"Saved to shared team library":"Saved to library (local mode)"); showView("library"); }
   catch(e){ toast(e.message||"Save failed",true); }
 };
+
+
+/* ---------- AI Agent ---------- */
+const agentStep=(txt)=>{ $("agentSteps").innerHTML+=`<div>✓ ${esc(txt)}</div>`; };
+async function runAgent(){
+  const goal=$("agentGoal").value.trim();
+  if(!goal) return toast("Pehle goal likho",true);
+  $("agentSteps").innerHTML=""; $("agentResult").classList.add("hidden");
+  agentStep("Goal samajh raha hoon: "+goal);
+  try{
+    const res=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({goal})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||"Agent failed");
+    const a=data.agent;
+    (a.plan||[]).forEach(p=>agentStep("Plan: "+p));
+    studio={layout:a.layout||"features",name:a.name||"Agent Section",heading:a.heading||"",subheading:a.subheading||"",
+      buttonText:a.buttonText||"",items:a.items&&a.items.length?a.items:studio.items,
+      numbered:!!a.numbered,arrows:!!a.arrows,headingLines:!!a.headingLines,iconRow:!!a.iconRow,
+      splitBg:!!a.splitBackground,eyebrow:a.eyebrow||"",headingFont:a.headingFont||"",bodyFont:a.bodyFont||"",
+      fontStyle:a.fontStyle||"sans",colors:a.colors};
+    loadGoogleFonts(studio.headingFont,studio.bodyFont);
+    agentStep("Layout chuna: "+studio.layout+" · "+studio.items.length+" items · colors "+studio.colors.bg+" / "+studio.colors.accent);
+    agentStep("Khud check kiya: "+(a.check||"contrast aur words theek hain"));
+    syncStudioForm(); drawStudio();
+    $("agentPreview").innerHTML=renderPreview(studioSection());
+    $("agentResult").classList.remove("hidden");
+    agentStep("Section tayyar hai — Save to Library dabao to shared library mein chala jayega");
+  }catch(e){ $("agentSteps").innerHTML+=`<div style="color:#ff8fa3">✕ ${esc(e.message||"Agent failed")}</div>`; }
+}
+$("agentRun").onclick=runAgent;
+$("agentGoal").addEventListener("keydown",e=>{ if(e.key==="Enter") runAgent(); });
+document.querySelectorAll(".agent-chip").forEach(b=>b.onclick=()=>{ $("agentGoal").value=b.textContent.trim(); runAgent(); });
+$("agentSave").onclick=()=>$("studioSave").click();
+$("agentCopy").onclick=()=>$("studioCopy").click();
+$("agentDownload").onclick=()=>$("studioDownload").click();
+$("agentEdit").onclick=()=>showView("studio");
 
 /* Palette extraction with contrast guard + card surface sampling */
 function extractPalette(img){
